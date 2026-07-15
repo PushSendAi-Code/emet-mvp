@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch(domain:llm-aggrefact.github.io)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:huggingface.co)",
+      "WebFetch(domain:www.finra.org)",
+      "WebFetch(domain:developer.chrome.com)",
+      "WebFetch(domain:arxiv.org)"
+    ]
+  }
+}

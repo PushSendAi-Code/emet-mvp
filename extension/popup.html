@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body{ width:280px; margin:0; font:14px/1.5 system-ui,-apple-system,sans-serif;
+        background:#0e1420; color:#e8edf5; padding:16px; }
+  .row{ display:flex; align-items:center; gap:9px; }
+  .logo{ width:26px; height:26px; border-radius:50%; background:#fff; color:#d4a24c;
+         display:grid; place-items:center; font:700 15px system-ui; }
+  b{ letter-spacing:.03em; } b span{ color:#d4a24c; }
+  .sub{ color:#7d8ba3; font-size:12px; margin:10px 0 14px; }
+  .status{ display:flex; align-items:center; gap:8px; padding:10px 12px;
+           background:#131b2a; border:1px solid #1e2939; border-radius:8px; font-size:13px; }
+  .dot{ width:9px; height:9px; border-radius:50%; }
+  a{ display:block; margin-top:12px; color:#2dd4bf; font-size:13px; text-decoration:none; }
+  .note{ color:#55617a; font-size:11.5px; margin-top:12px; line-height:1.5; }
+</style>
+</head>
+<body>
+  <div class="row"><div class="logo">✓</div><b>EMET <span>AI</span></b></div>
+  <div class="sub">Governs and verifies ChatGPT &amp; Claude against your approved sources —
+    using your existing subscription, no API key.</div>
+  <div class="status"><span class="dot" id="dot"></span><span id="msg">Checking…</span></div>
+  <a href="http://localhost:8000" target="_blank">Open the Emet console →</a>
+  <div class="note">On chatgpt.com or claude.ai, click the ✓ button at bottom-right, then
+    “Verify last answer”. Emet checks it and records the evidence.</div>
+  <script src="popup.js"></script>
+</body>
+</html>
