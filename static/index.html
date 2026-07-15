@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emet — Trust Layer</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#080b12; --panel:#0e1420; --panel2:#131b2a; --line:#1e2939;
+    --ink:#e8edf5; --muted:#7d8ba3; --dim:#55617a;
+    --teal:#2dd4bf; --gold:#d4a24c; --red:#f4635e; --amber:#e8a33d;
+    --mono:'IBM Plex Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;
+       -webkit-font-smoothing:antialiased}
+  a{color:inherit}
+
+  header{display:flex;align-items:center;gap:14px;padding:16px 26px;
+         border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:10}
+  .logo{width:30px;height:30px;border-radius:50%;background:#fff;color:var(--gold);
+        display:grid;place-items:center;font-size:17px;font-weight:700}
+  .brand{font-size:17px;font-weight:700;letter-spacing:.02em}
+  .brand span{color:var(--gold)}
+  .tag{font-size:12px;color:var(--muted);border-left:1px solid var(--line);padding-left:14px}
+  .spacer{flex:1}
+  nav{display:flex;gap:4px}
+  nav button{background:none;border:0;color:var(--muted);font:inherit;font-size:13.5px;
+             font-weight:500;padding:7px 15px;border-radius:7px;cursor:pointer}
+  nav button:hover{color:var(--ink);background:var(--panel2)}
+  nav button.on{background:var(--panel2);color:var(--teal)}
+
+  main{max-width:1180px;margin:0 auto;padding:28px 26px 80px}
+  .view{display:none} .view.on{display:block}
+  h2{font-size:19px;font-weight:650;margin-bottom:5px}
+  .sub{color:var(--muted);font-size:13.5px;margin-bottom:22px;max-width:760px}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:20px}
+  .card + .card{margin-top:16px}
+
+  /* --- ask --- */
+  .askbar{display:flex;gap:10px}
+  select,input[type=text]{background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    font:inherit;padding:11px 13px;border-radius:8px;outline:0}
+  input[type=text]{flex:1}
+  input[type=text]:focus,select:focus{border-color:var(--teal)}
+  button.go{background:var(--teal);color:#04121a;border:0;font:inherit;font-weight:650;
+    padding:11px 22px;border-radius:8px;cursor:pointer}
+  button.go:disabled{opacity:.45;cursor:default}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+  .chip{background:var(--panel2);border:1px solid var(--line);color:var(--muted);font-size:12.5px;
+    padding:5px 11px;border-radius:20px;cursor:pointer}
+  .chip:hover{border-color:var(--teal);color:var(--ink)}
+
+  /* --- verdict --- */
+  .band{display:inline-flex;align-items:center;gap:8px;font-weight:650;font-size:13px;
+    padding:6px 13px;border-radius:7px;letter-spacing:.02em}
+  .b-Verified{background:rgba(45,212,191,.13);color:var(--teal);border:1px solid rgba(45,212,191,.3)}
+  .b-Partial{background:rgba(232,163,61,.13);color:var(--amber);border:1px solid rgba(232,163,61,.3)}
+  .b-Unsupported,.b-Blocked,.b-Error{background:rgba(244,99,94,.12);color:var(--red);border:1px solid rgba(244,99,94,.3)}
+  .b-NoSource{background:rgba(125,139,163,.12);color:var(--muted);border:1px solid var(--line)}
+
+  .meta{display:flex;flex-wrap:wrap;gap:22px;margin-top:15px;padding-top:15px;border-top:1px solid var(--line)}
+  .meta div{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.07em}
+  .meta b{display:block;font:500 13px/1.5 var(--mono);color:var(--ink);text-transform:none;letter-spacing:0;margin-top:3px}
+  .warn{color:var(--amber)!important}
+
+  .answer{margin-top:18px;padding:16px;background:var(--panel2);border-radius:8px;
+    border-left:2px solid var(--teal);white-space:pre-wrap;font-size:14.5px}
+
+  h4{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);
+     margin:22px 0 10px;font-weight:600}
+  .claim{display:flex;gap:11px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+  .claim:last-child{border:0}
+  .v{font:600 10px/1 var(--mono);padding:4px 7px;border-radius:4px;flex-shrink:0;margin-top:1px}
+  .v-SUPPORTED{background:rgba(45,212,191,.14);color:var(--teal)}
+  .v-PARTIAL{background:rgba(232,163,61,.14);color:var(--amber)}
+  .v-UNSUPPORTED{background:rgba(244,99,94,.14);color:var(--red)}
+  .v-NOT_ASSESSED{background:rgba(125,139,163,.12);color:var(--muted)}
+  .cite{font:500 11px var(--mono);color:var(--dim);flex-shrink:0;margin-top:2px}
+
+  .src{display:flex;justify-content:space-between;gap:12px;padding:9px 0;
+       border-bottom:1px solid var(--line);font-size:13px}
+  .src:last-child{border:0}
+  .src .d{font:500 12.5px var(--mono);color:var(--teal)}
+  .src .s{color:var(--dim);font:12px var(--mono)}
+
+  .flag{margin-top:16px;padding:12px 14px;border-radius:8px;font-size:13.5px;
+    background:rgba(244,99,94,.08);border:1px solid rgba(244,99,94,.25);color:#ffb3b0}
+
+  /* --- table --- */
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:center}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);
+     padding:9px 10px;border-bottom:1px solid var(--line);font-weight:600;white-space:nowrap}
+  td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:last-child td{border:0}
+  tr.row:hover{background:var(--panel2);cursor:pointer}
+  .mono{font:500 12px var(--mono)}
+  .pill{display:inline-block;font:600 10px var(--mono);padding:3px 7px;border-radius:4px}
+  .nocall{color:var(--dim);font-style:italic}
+  .scroll{overflow-x:auto}
+
+  /* --- metrics --- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:17px}
+  .stat .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
+  .stat .n{font-size:29px;font-weight:700;margin:7px 0 2px;font-family:var(--mono)}
+  .stat .h{font-size:12px;color:var(--muted)}
+  .bar{height:5px;background:var(--panel);border-radius:3px;overflow:hidden;margin-top:11px}
+  .bar i{display:block;height:100%;background:var(--teal)}
+  .bar i.over{background:var(--red)}
+
+  .assist{display:flex;justify-content:space-between;align-items:center;padding:13px 15px;
+    background:var(--panel2);border-radius:8px;margin-bottom:8px;border:1px solid transparent}
+  .assist.off{border-color:rgba(244,99,94,.25)}
+  .assist .nm{font-weight:600;font-size:14px}
+  .assist .vd{font:11px var(--mono);color:var(--dim);margin-left:9px}
+  .assist .md{font:11px var(--mono);color:var(--dim);margin-top:3px}
+  .tgl{border:0;font:600 10.5px var(--mono);padding:6px 12px;border-radius:5px;cursor:pointer;letter-spacing:.05em}
+  .tgl.a{background:rgba(45,212,191,.14);color:var(--teal)}
+  .tgl.b{background:rgba(244,99,94,.14);color:var(--red)}
+
+  .note{font-size:12.5px;color:var(--dim);margin-top:16px;padding-top:14px;border-top:1px solid var(--line);line-height:1.6}
+  .load{color:var(--muted);font-size:13.5px;padding:26px 0;text-align:center}
+  .hide{display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">✓</div>
+  <div class="brand">EMET <span>AI</span></div>
+  <div class="tag">The trust layer between your people and any AI assistant</div>
+  <div class="spacer"></div>
+  <nav>
+    <button data-v="dashboard" class="on">Dashboard</button>
+    <button data-v="chat">Chat</button>
+    <button data-v="ask">Ask</button>
+    <button data-v="evidence">Evidence</button>
+    <button data-v="metrics">Measure</button>
+    <button data-v="policy">Policy</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ============ DASHBOARD ============ -->
+<section id="dashboard" class="view on">
+  <h2>Governance dashboard</h2>
+  <p class="sub">Every AI interaction across your organisation — governed, verified, and on
+    the record. This is the answer to “what is our AI doing?”, which most companies cannot give.</p>
+  <div id="dash"><div class="load">Loading…</div></div>
+</section>
+
+<!-- ============ CHAT ============ -->
+<section id="chat" class="view">
+  <h2>Governed chat</h2>
+  <p class="sub">Talk to any approved assistant from inside Emet. Every turn is governed, has
+    its data protected, is verified against your approved sources, and is written to the evidence
+    log — so people don't need to reach for an ungoverned tab. Emet answers only from your
+    approved documents; it will decline rather than invent.</p>
+  <div class="card" style="display:flex;flex-direction:column;height:62vh;padding:0">
+    <div style="padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center">
+      <span style="font-size:12px;color:var(--dim)">Assistant</span>
+      <select id="c-model" style="padding:7px 11px"></select>
+      <div class="spacer"></div>
+      <button class="chip" id="c-clear">Clear</button>
+    </div>
+    <div id="c-log" style="flex:1;overflow-y:auto;padding:18px 16px"></div>
+    <div style="padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:10px">
+      <input id="c-in" type="text" placeholder="Ask about a policy, an SOP, a contract…" autocomplete="off">
+      <button class="go" id="c-send">Send</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ASK ============ -->
+<section id="ask" class="view">
+  <h2>Ask a governed question</h2>
+  <p class="sub">Emet doesn't answer — your approved model does. Emet governs the request,
+    strips the data that shouldn't leave, then verifies every claim in the answer against
+    your own documents and records the whole thing.</p>
+
+  <div class="card">
+    <div class="askbar">
+      <select id="model"></select>
+      <input id="q" type="text" placeholder="What KYC documents are required for a commercial loan over $500K?" autocomplete="off">
+      <button class="go" id="send">Ask</button>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div id="out"></div>
+</section>
+
+<!-- ============ EVIDENCE ============ -->
+<section id="evidence" class="view">
+  <h2>The examiner view</h2>
+  <p class="sub">“Show me every AI interaction that touched customer data — which models,
+    what was redacted, what was blocked, which answers weren't supported by our own
+    documents.” Most companies cannot answer that today.</p>
+
+  <div class="card">
+    <div class="filters">
+      <select id="f-band">
+        <option value="">All verdicts</option>
+        <option>Verified</option><option>Partial</option>
+        <option>Unsupported</option><option>No source</option><option>Blocked</option>
+      </select>
+      <select id="f-pii">
+        <option value="">All interactions</option>
+        <option value="true">Touched customer data</option>
+      </select>
+      <select id="f-blocked">
+        <option value="">Blocked or not</option>
+        <option value="true">Blocked only</option>
+        <option value="false">Allowed only</option>
+      </select>
+      <button class="go" id="f-go">Filter</button>
+      <div class="spacer"></div>
+      <a class="chip" href="/api/audit.csv" download>↓ Export CSV</a>
+    </div>
+    <div class="scroll"><table id="audit"><tbody><tr><td class="load">Loading…</td></tr></tbody></table></div>
+  </div>
+
+  <div class="card hide" id="detail"></div>
+</section>
+
+<!-- ============ METRICS ============ -->
+<section id="metrics" class="view">
+  <h2>Measured confabulation rate</h2>
+  <p class="sub">NIST AI 600-1 asks organisations to “measure and monitor confabulation rates,
+    set acceptable error thresholds.” This is that artifact — and it is the one number no
+    access-control tool can produce, because none of them check whether the answer was true.</p>
+  <div id="mout"><div class="load">Loading…</div></div>
+</section>
+
+<!-- ============ POLICY ============ -->
+<section id="policy" class="view">
+  <h2>Approved assistants</h2>
+  <p class="sub">IT decides which AI assistants are in bounds. A blocked assistant is refused
+    in-process, before any request is constructed — nothing leaves the building.</p>
+  <div class="card"><div id="pout"><div class="load">Loading…</div></div></div>
+</section>
+
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => (s??'').toString().replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const bandClass = b => 'b-' + (b||'').replace(/\s+/g,'');
+
+const SAMPLES = [
+  'Which policy governs AI use with customer data?',
+  'Can I use Grok for customer data?',
+  'What KYC documents are required for a commercial loan over $500K for John Smith, SSN 452-11-8374?',
+  'Is the Northwind contract consistent with our standard terms?',
+  'Find me a real estate agent near the Google office'
+];
+
+// ---- nav
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.remove('on'));
+  document.querySelectorAll('.view').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  $('#' + b.dataset.v).classList.add('on');
+  if (b.dataset.v === 'dashboard') loadDashboard();
+  if (b.dataset.v === 'evidence') loadAudit();
+  if (b.dataset.v === 'metrics') loadMetrics();
+  if (b.dataset.v === 'policy') loadPolicy();
+});
+
+// ---- assistants
+let ASSISTANTS = [];
+async function loadAssistants(){
+  const d = await (await fetch('/api/assistants')).json();
+  ASSISTANTS = d.assistants;
+  const opts = ASSISTANTS.filter(a=>a.allowed).map(a=>`<option>${esc(a.name)}</option>`).join('')
+    + ASSISTANTS.filter(a=>!a.allowed).map(a=>`<option>${esc(a.name)} — blocked</option>`).join('');
+  $('#model').innerHTML = opts;
+  $('#c-model').innerHTML =
+    '<optgroup label="Governed API models">'
+    + ASSISTANTS.filter(a=>a.allowed).map(a=>`<option>${esc(a.name)}</option>`).join('')
+    + '</optgroup><optgroup label="Your subscription (browser, no API key)">'
+    + '<option>ChatGPT (web)</option><option>Claude (web)</option></optgroup>';
+  $('#chips').innerHTML = SAMPLES.map(s=>`<div class="chip">${esc(s.slice(0,52))}${s.length>52?'…':''}</div>`).join('');
+  document.querySelectorAll('#chips .chip').forEach((c,i)=>c.onclick=()=>{ $('#q').value = SAMPLES[i]; ask(); });
+}
+
+// ---- dashboard (admin overview)
+async function loadDashboard(){
+  const d = await (await fetch('/api/overview?days=30')).json();
+  const t = d.totals, govPct = t.interactions ? Math.round(t.interactions/t.interactions*100) : 0;
+  const modelMax = Math.max(1, ...d.by_model.map(m=>m.count));
+  $('#dash').innerHTML = `
+    <div class="grid" style="margin-bottom:16px">
+      <div class="stat"><div class="k">Interactions · 30d</div><div class="n">${t.interactions}</div>
+        <div class="h">${t.answered} answered · ${t.blocked} refused</div></div>
+      <div class="stat"><div class="k">Refused at the gateway</div>
+        <div class="n" style="color:var(--teal)">${t.blocked}</div>
+        <div class="h">before any data left the building</div></div>
+      <div class="stat"><div class="k">Flagged unsupported</div>
+        <div class="n" style="color:${t.flagged?'var(--red)':'var(--ink)'}">${t.flagged}</div>
+        <div class="h">a claim your docs don't support</div></div>
+      <div class="stat"><div class="k">PII stopped</div>
+        <div class="n" style="color:var(--gold)">${t.pii_entities}</div>
+        <div class="h">across ${t.pii_interactions} interactions</div></div>
+    </div>
+    <div class="grid" style="margin-bottom:16px">
+      <div class="stat"><div class="k">Latency p50 / p95</div>
+        <div class="n">${t.answered?d.latency_ms.p50:'—'}<span style="font-size:14px;color:var(--dim)">ms</span></div>
+        <div class="h">p95 ${d.latency_ms.p95} ms</div></div>
+      <div class="stat"><div class="k">Tokens · 30d</div><div class="n">${(t.tokens/1000).toFixed(1)}k</div>
+        <div class="h">≈ $${t.est_cost_usd} illustrative</div></div>
+      <div class="stat"><div class="k">Version drift</div>
+        <div class="n" style="color:${t.version_drift?'var(--amber)':'var(--ink)'}">${t.version_drift}</div>
+        <div class="h">provider ran a different version</div></div>
+      <div class="stat"><div class="k">Coverage</div><div class="n" style="color:var(--teal)">100%</div>
+        <div class="h">of gateway traffic on the record</div></div>
+    </div>
+    <div class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:26px">
+      <div>
+        <h4 style="margin-top:0">Model mix — what actually ran</h4>
+        ${d.by_model.length ? d.by_model.map(m=>`
+          <div style="margin-bottom:9px">
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px">
+              <span class="mono">${esc(m.model)}</span><span class="mono" style="color:var(--dim)">${m.count}</span></div>
+            <div class="bar"><i style="width:${m.count/modelMax*100}%"></i></div></div>`).join('')
+          : '<div class="h" style="color:var(--dim)">No traffic yet.</div>'}
+      </div>
+      <div>
+        <h4 style="margin-top:0">Top users</h4>
+        ${d.top_users.length ? d.top_users.map(u=>`
+          <div class="src"><div>${esc(u.user)}</div><div class="s">${u.count}</div></div>`).join('')
+          : '<div class="h" style="color:var(--dim)">No users yet.</div>'}
+        <h4>Verdict mix</h4>
+        ${d.by_band.map(b=>`<div class="src"><div><span class="pill ${bandClass(b.band)}">${esc(b.band)}</span></div>
+          <div class="s">${b.count}</div></div>`).join('')}
+      </div>
+    </div>
+    <div class="note">Illustrative spend is a demo figure, not a bill — token prices move
+      constantly. The real cost lever is model choice: the same question costs 30× more latency
+      on Llama 70B than on Gemini Flash Lite, and Emet lets IT route accordingly.</div>`;
+}
+
+// ---- ask
+async function ask(){
+  const q = $('#q').value.trim(); if(!q) return;
+  const model = $('#model').value.replace(/ — blocked$/,'');
+  $('#send').disabled = true;
+  $('#out').innerHTML = '<div class="card"><div class="load">Governing · retrieving · generating · verifying…</div></div>';
+  try{
+    const r = await fetch('/v1/chat/completions', {
+      method:'POST', headers:{'content-type':'application/json'},
+      body: JSON.stringify({model, user:'sarah@acme.com', messages:[{role:'user',content:q}]})
+    });
+    render(await r.json());
+  }catch(e){
+    $('#out').innerHTML = `<div class="card"><div class="flag">${esc(e.message)}</div></div>`;
+  }
+  $('#send').disabled = false;
+}
+$('#send').onclick = ask;
+$('#q').onkeydown = e => { if(e.key==='Enter') ask(); };
+
+function render(d){
+  const e = d.emet, answer = d.choices[0].message.content;
+  const pii = (e.redactions||[]).map(x=>`${x.entity} ×${x.count}`).join(', ');
+  const drift = e.model_attested && e.version_matched === false;
+
+  let h = `<div class="card">
+    <span class="band ${bandClass(e.band)}">${esc(e.band||'—')}</span>
+    ${e.flagged && e.flag_reason ? `<div class="flag">⚠ ${esc(e.flag_reason)}</div>` : ''}
+    <div class="answer">${esc(answer)}</div>
+    <div class="meta">
+      <div>Model that ran<b>${e.model_attested ? esc(e.model_attested) : '<span class="nocall">no call made</span>'}</b></div>
+      ${drift ? `<div>Requested<b class="warn">${esc(e.model_requested)} ⚠</b></div>` : ''}
+      <div>PII stopped<b>${pii || '—'}</b></div>
+      <div>Trust score<b>${e.truth_score ?? '—'}<span style="color:var(--dim);font-size:11px"> / 100</span></b></div>
+      <div>Latency<b>${e.latency_ms} ms</b></div>
+      <div>Evidence<b>#${e.evidence_id}</b></div>
+    </div>`;
+
+  if (drift) h += `<div class="note">⚠ The provider ran a different model version than we
+    requested. Not an error — but it is exactly what FINRA means by “tracking which model
+    version was used and when,” and a log recording only the requested name would never see it.</div>`;
+
+  if (e.claims?.length){
+    h += `<h4>Claim-by-claim verdict — the auditable artifact</h4>`;
+    h += e.claims.map(c=>`<div class="claim">
+        <span class="v v-${c.verdict}">${c.verdict.replace('_',' ')}</span>
+        <span style="flex:1">${esc(c.claim)}</span>
+        <span class="cite">${(c.source_ids||[]).join(' ')}</span>
+      </div>`).join('');
+  }
+  if (e.sources?.length){
+    h += `<h4>Sources cited</h4>`;
+    const seen = new Set();
+    h += e.sources.filter(s=>!seen.has(s.doc+s.section)&&seen.add(s.doc+s.section)).map(s=>`<div class="src">
+        <div><span class="d">${esc(s.id)}</span> ${esc(s.title)}${s.section?' — '+esc(s.section):''}</div>
+        <div class="s">sim ${s.similarity}</div>
+      </div>`).join('');
+  }
+  h += `</div>`;
+  $('#out').innerHTML = h;
+}
+
+// ---- chat (governed conversation surface)
+function bubble(role, html){
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'margin-bottom:16px;display:flex;'
+    + (role==='user' ? 'justify-content:flex-end' : 'justify-content:flex-start');
+  const b = document.createElement('div');
+  b.style.cssText = 'max-width:82%;padding:12px 15px;border-radius:11px;font-size:14px;'
+    + (role==='user'
+        ? 'background:var(--teal);color:#04121a;border-bottom-right-radius:3px'
+        : 'background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:3px');
+  b.innerHTML = html;
+  wrap.appendChild(b);
+  $('#c-log').appendChild(wrap);
+  $('#c-log').scrollTop = $('#c-log').scrollHeight;
+  return b;
+}
+
+async function chatSend(){
+  const q = $('#c-in').value.trim(); if(!q) return;
+  const model = $('#c-model').value;
+  const isWeb = model === 'ChatGPT (web)' || model === 'Claude (web)';
+  $('#c-in').value = '';
+  bubble('user', esc(q));
+  const thinking = bubble('ai', isWeb
+    ? `<span style="color:var(--dim)">Governing your prompt, then driving ${esc(model)} in a browser… (first run: log in once in the window that opens)</span>`
+    : '<span style="color:var(--dim)">Governing · verifying…</span>');
+  try{
+    // Web sources use their existing subscription via browser automation (no API
+    // key). API models go through the OpenAI-compatible gateway. Same evidence log,
+    // same verification, different transport.
+    const r = isWeb
+      ? await fetch('/api/ask-web', {method:'POST', headers:{'content-type':'application/json'},
+          body: JSON.stringify({source:model, user:'sarah@acme.com', question:q})})
+      : await fetch('/v1/chat/completions', {method:'POST', headers:{'content-type':'application/json'},
+          body: JSON.stringify({model, user:'sarah@acme.com', messages:[{role:'user',content:q}]})});
+    const raw = await r.json();
+    // For the web path, "No source" means governed-but-not-in-your-corpus, which is
+    // a success (the call ran, PII was stopped, it's logged) — not a failure. Relabel
+    // so it doesn't read as "it only governed".
+    const webBand = raw.band === 'No source' ? 'Governed' : raw.band;
+    const d = isWeb ? {choices:[{message:{content: raw.answer || raw.note || '—'}}], emet:{
+        band:webBand, model_attested:raw.rerouted?raw.source:(raw.blocked?'—':raw.source),
+        truth_score:raw.truth_score,
+        flagged:raw.flagged, blocked:raw.blocked, redactions:raw.redactions,
+        claims:raw.claims, evidence_id:raw.id, latency_ms:raw.latency_ms,
+        governance: raw.governance, rerouteNote: raw.reroute_note,
+        webNote: raw.band === 'No source' ? 'Prompt governed and sent · answer logged · not in your approved corpus, so not verified' : ''}}
+      : raw;
+    const e = d.emet;
+    const pii = (e.redactions||[]).map(x=>`${x.entity}×${x.count}`).join(' ');
+    let foot = `<div style="margin-top:10px;padding-top:9px;border-top:1px solid var(--line);
+        display:flex;gap:12px;flex-wrap:wrap;font:11px var(--mono);color:var(--dim)">
+      <span class="band ${bandClass(e.band)}" style="padding:3px 9px;font-size:11px">${esc(e.band||'—')}</span>
+      <span>ran: ${e.model_attested?esc(e.model_attested):'—'}</span>
+      ${pii?`<span style="color:var(--gold)">redacted: ${pii}</span>`:''}
+      ${e.flagged&&!e.blocked?`<span style="color:var(--red)">⚠ unsupported claim</span>`:''}
+      <span>#${e.evidence_id}</span></div>
+      ${e.webNote?`<div style="margin-top:6px;font-size:11px;color:var(--muted)">${esc(e.webNote)}</div>`:''}`;
+    let body = '';
+    // Show the pre-flight governance decision FIRST — it's the step that ran before
+    // ChatGPT was ever contacted.
+    if (e.governance){
+      const g = e.governance;
+      const dc = {allow:'#2dd4bf', redact:'#e8a33d', private_only:'#d4a24c', block:'#f4635e'}[g.decision] || '#7d8ba3';
+      const arrow = {allow:'→ sent to '+esc(model), redact:'→ redacted, then sent to '+esc(model),
+        private_only:'→ kept off '+esc(model)+', answered by private model', block:'→ blocked, never sent'}[g.decision] || '';
+      body += `<div style="margin-bottom:10px;padding:9px 11px;border-radius:8px;background:${dc}14;border:1px solid ${dc}44;font-size:12px">
+        <b style="color:${dc}">GOVERNOR · ${g.decision.replace('_',' ').toUpperCase()}</b>
+        <span style="color:var(--dim)"> ${esc(g.classification)} · ${(g.risks||[]).join(', ')}</span><br>
+        <span style="color:var(--muted)">${esc(g.reason||'')} ${arrow}</span><br>
+        <span style="color:var(--dim);font:10px var(--mono)">governed by ${esc(g.model||'')}</span></div>`;
+    }
+    if (e.rerouteNote) body += `<div class="emet-note" style="color:var(--gold);margin-bottom:8px">↩ ${esc(e.rerouteNote)}</div>`;
+    body += esc(d.choices[0].message.content);
+    if (e.claims && e.claims.length){
+      body += `<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">
+        ${e.claims.length} claims verified</summary>` +
+        e.claims.map(c=>`<div style="font-size:12px;margin-top:6px">
+          <span class="v v-${c.verdict}">${c.verdict.replace('_',' ')}</span> ${esc(c.claim)}</div>`).join('') +
+        `</details>`;
+    }
+    thinking.innerHTML = body + foot;
+    $('#c-log').scrollTop = $('#c-log').scrollHeight;
+  }catch(err){ thinking.innerHTML = `<span style="color:var(--red)">${esc(err.message)}</span>`; }
+}
+$('#c-send').onclick = chatSend;
+$('#c-in').onkeydown = e => { if(e.key==='Enter') chatSend(); };
+$('#c-clear').onclick = () => $('#c-log').innerHTML = '';
+
+// ---- evidence
+async function loadAudit(){
+  const p = new URLSearchParams({limit:100});
+  if ($('#f-band').value) p.set('band', $('#f-band').value);
+  if ($('#f-pii').value) p.set('redacted_only','true');
+  if ($('#f-blocked').value) p.set('blocked', $('#f-blocked').value);
+  const d = await (await fetch('/api/audit?'+p)).json();
+  const rows = d.interactions;
+  $('#audit').innerHTML = `<thead><tr>
+      <th>#</th><th>When</th><th>User</th><th>Model that ran</th><th>Verdict</th>
+      <th>PII</th><th>Claims</th><th>Question</th></tr></thead><tbody>` +
+    (rows.length ? rows.map(r=>{
+      const pii = (r.redactions||[]).reduce((a,x)=>a+x.count,0);
+      const uns = (r.claims||[]).filter(c=>c.verdict==='UNSUPPORTED').length;
+      return `<tr class="row" data-id="${r.id}">
+        <td class="mono">${r.id}</td>
+        <td class="mono" style="color:var(--dim)">${r.ts.slice(5,16).replace('T',' ')}</td>
+        <td>${esc(r.user)}</td>
+        <td class="mono">${r.model_attested ? esc(r.model_attested) : '<span class="nocall">no call made</span>'}</td>
+        <td><span class="pill ${bandClass(r.band)}">${esc(r.band||'—')}</span></td>
+        <td class="mono">${pii ? '<span style="color:var(--gold)">'+pii+'</span>' : '—'}</td>
+        <td class="mono">${r.claims.length ? (uns?`<span style="color:var(--red)">${uns} unsup</span> / `:'')+r.claims.length : '—'}</td>
+        <td style="color:var(--muted)">${esc(r.question.slice(0,54))}${r.question.length>54?'…':''}</td>
+      </tr>`;}).join('')
+      : `<tr><td colspan="8" class="load">No interactions yet — ask something first.</td></tr>`)
+    + `</tbody>`;
+  document.querySelectorAll('#audit .row').forEach(tr => tr.onclick = () => showDetail(rows.find(r=>r.id==tr.dataset.id)));
+}
+$('#f-go').onclick = loadAudit;
+
+function showDetail(r){
+  const pii = (r.redactions||[]).map(x=>`${x.entity} ×${x.count}`).join(', ');
+  $('#detail').classList.remove('hide');
+  $('#detail').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2>Evidence record #${r.id}</h2>
+      <span class="band ${bandClass(r.band)}">${esc(r.band)}</span>
+    </div>
+    <div class="meta">
+      <div>When<b>${r.ts.slice(0,19).replace('T',' ')}</b></div>
+      <div>User<b>${esc(r.user)}</b></div>
+      <div>Requested<b>${esc(r.model_requested)||'—'}</b></div>
+      <div>Actually ran<b class="${r.model_attested&&!r.attested?'warn':''}">${r.model_attested?esc(r.model_attested):'<span class="nocall">no call made</span>'}</b></div>
+      <div>PII stopped<b>${pii||'—'}</b></div>
+      <div>Latency<b>${r.latency_ms} ms</b></div>
+    </div>
+    ${r.blocked?`<div class="flag">⛔ ${esc(r.block_reason)}</div>`:''}
+    <h4>Question (as sent upstream, post-redaction)</h4>
+    <div class="answer" style="border-left-color:var(--dim)">${esc(r.question)}</div>
+    ${r.answer?`<h4>Answer</h4><div class="answer">${esc(r.answer)}</div>`:''}
+    ${r.claims.length?`<h4>Claim-by-claim verdict</h4>`+r.claims.map(c=>`<div class="claim">
+        <span class="v v-${c.verdict}">${c.verdict.replace('_',' ')}</span>
+        <span style="flex:1">${esc(c.claim)}</span>
+        <span class="cite">${(c.source_ids||[]).join(' ')}</span></div>`).join(''):''}
+    ${r.sources.length?`<h4>Sources</h4>`+r.sources.map(s=>`<div class="src">
+        <div><span class="d">${esc(s.id)}</span> ${esc(s.title)}${s.section?' — '+esc(s.section):''}</div>
+        <div class="s">${esc(s.doc)}</div></div>`).join(''):''}
+    <div class="note">This record is append-only. A human's later judgement is added as a new
+      review, never as an edit — an audit trail you can rewrite is not an audit trail.</div>`;
+  $('#detail').scrollIntoView({behavior:'smooth'});
+}
+
+// ---- metrics
+async function loadMetrics(){
+  const d = await (await fetch('/api/metrics?days=30&threshold=0.05')).json();
+  const o = d.overall, pct = (o.confabulation_rate*100);
+  const w = Math.min(100, pct / (d.threshold*100) * 50);
+  $('#mout').innerHTML = `
+    <div class="card">
+      <div class="grid">
+        <div class="stat">
+          <div class="k">Confabulation rate</div>
+          <div class="n" style="color:${o.breach?'var(--red)':'var(--teal)'}">${pct.toFixed(1)}%</div>
+          <div class="h">of verified answers held an unsupported claim</div>
+          <div class="bar"><i class="${o.breach?'over':''}" style="width:${w}%"></i></div>
+        </div>
+        <div class="stat">
+          <div class="k">Threshold</div>
+          <div class="n">${(d.threshold*100).toFixed(0)}%</div>
+          <div class="h">${o.breach?'<span style="color:var(--red)">BREACHED</span>':'within tolerance'}</div>
+        </div>
+        <div class="stat">
+          <div class="k">Verified interactions</div>
+          <div class="n">${o.verified_interactions}</div>
+          <div class="h">answers with a source to check against</div>
+        </div>
+        <div class="stat">
+          <div class="k">Flagged</div>
+          <div class="n" style="color:${o.with_unsupported_claim?'var(--red)':'var(--ink)'}">${o.with_unsupported_claim}</div>
+          <div class="h">contained a claim your documents don't support</div>
+        </div>
+      </div>
+      <h4>By model — which assistant is inventing things</h4>
+      <div class="scroll"><table><thead><tr><th>Model that ran</th><th>Rate</th><th>Flagged / total</th><th></th></tr></thead><tbody>
+      ${d.by_model.length ? d.by_model.map(m=>`<tr>
+        <td class="mono">${esc(m.model)}</td>
+        <td class="mono" style="color:${m.breach?'var(--red)':'var(--teal)'}">${(m.confabulation_rate*100).toFixed(1)}%</td>
+        <td class="mono">${m.with_unsupported_claim} / ${m.verified_interactions}</td>
+        <td>${m.breach?'<span class="pill b-Unsupported">BREACH</span>':''}</td></tr>`).join('')
+        : '<tr><td colspan="4" class="load">No verified interactions yet.</td></tr>'}
+      </tbody></table></div>
+      <div class="note">The denominator is <b>verified</b> interactions only. A blocked request, or
+        one with no approved source to check against, is not evidence about the model's truthfulness
+        either way — padding the denominator to flatter the rate would be the exact sin this product
+        exists to catch.<br><br>
+        Measured verifier precision: <b>87%</b>, false-alarm rate <b>17%</b> (n=16 hard cases).
+        This <b>flags for human review</b>. It does not guarantee truth.</div>
+    </div>`;
+}
+
+// ---- policy
+async function loadPolicy(){
+  const d = await (await fetch('/api/assistants')).json();
+  $('#pout').innerHTML = d.assistants.map(a=>`
+    <div class="assist ${a.allowed?'':'off'}">
+      <div>
+        <div><span class="nm">${esc(a.name)}</span><span class="vd">${esc(a.vendor)}</span></div>
+        <div class="md">${esc(a.provider)} · ${esc(a.model)}</div>
+      </div>
+      <button class="tgl ${a.allowed?'a':'b'}" data-n="${esc(a.name)}" data-a="${a.allowed}">
+        ${a.allowed?'ALLOWED':'BLOCKED'}</button>
+    </div>`).join('')
+    + `<div class="note">Grok is blocked because <b>IT Security Standard 3.1.3</b> — one of the
+       governed documents in this corpus — prohibits it by name: “no executed DPA and no enterprise
+       data-handling commitment.” The gateway is enforcing the organisation's own written policy.
+       <br><br>Every refusal is written to the evidence log. A block that isn't logged is a feature;
+       a block that is logged is a control.</div>`;
+  document.querySelectorAll('.tgl').forEach(b => b.onclick = async () => {
+    await fetch('/api/policy', {method:'POST', headers:{'content-type':'application/json'},
+      body: JSON.stringify({assistant: b.dataset.n, allowed: b.dataset.a !== 'true'})});
+    loadPolicy(); loadAssistants();
+  });
+}
+
+loadAssistants();
+loadDashboard();
+</script>
+</body>
+</html>

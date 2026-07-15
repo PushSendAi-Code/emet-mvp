@@ -1,0 +1,53 @@
+#emet-fab{
+  position:fixed; right:20px; bottom:20px; z-index:2147483000;
+  width:44px; height:44px; border-radius:50%; background:#fff; color:#d4a24c;
+  display:grid; place-items:center; font:700 20px system-ui; cursor:pointer;
+  box-shadow:0 4px 18px rgba(0,0,0,.35);
+}
+#emet-panel{
+  position:fixed; right:20px; bottom:78px; z-index:2147483000;
+  width:340px; max-height:70vh; overflow:hidden; display:none; flex-direction:column;
+  background:#0e1420; color:#e8edf5; border:1px solid #1e2939; border-radius:12px;
+  box-shadow:0 10px 40px rgba(0,0,0,.5);
+  font:14px/1.5 system-ui,-apple-system,sans-serif;
+}
+#emet-panel.open{ display:flex; }
+#emet-head{
+  display:flex; align-items:center; gap:8px; padding:12px 14px;
+  border-bottom:1px solid #1e2939; background:#131b2a; font-size:14px;
+}
+#emet-logo{
+  width:20px; height:20px; border-radius:50%; background:#fff; color:#d4a24c;
+  display:grid; place-items:center; font:700 12px system-ui;
+}
+#emet-head b{ letter-spacing:.04em; }
+#emet-conn{ margin-left:4px; font-size:18px; line-height:1; }
+#emet-close{ margin-left:auto; cursor:pointer; color:#7d8ba3; font-size:20px; }
+#emet-body{ padding:14px; overflow-y:auto; }
+#emet-verify{
+  width:100%; padding:10px; border:0; border-radius:8px; cursor:pointer;
+  background:#2dd4bf; color:#04121a; font:600 14px system-ui;
+}
+#emet-result{ margin-top:12px; }
+.emet-band{
+  display:inline-block; font:600 13px system-ui; padding:5px 12px;
+  border-radius:7px; border:1px solid; margin-bottom:10px;
+}
+.emet-warn{
+  background:rgba(232,163,61,.12); color:#e8a33d; border:1px solid rgba(232,163,61,.3);
+  padding:9px 11px; border-radius:7px; font-size:12.5px; margin-bottom:10px;
+}
+.emet-note{ color:#7d8ba3; font-size:12.5px; margin:8px 0; }
+.emet-h{
+  font-size:10.5px; text-transform:uppercase; letter-spacing:.08em; color:#55617a;
+  margin:12px 0 7px;
+}
+.emet-claim{ display:flex; gap:8px; padding:7px 0; border-bottom:1px solid #1e2939; font-size:12.5px; }
+.emet-v{ font:600 9px ui-monospace,monospace; padding:3px 6px; border-radius:4px; flex-shrink:0; height:fit-content; }
+.emet-SUPPORTED{ background:rgba(45,212,191,.15); color:#2dd4bf; }
+.emet-PARTIAL{ background:rgba(232,163,61,.15); color:#e8a33d; }
+.emet-UNSUPPORTED{ background:rgba(244,99,94,.15); color:#f4635e; }
+.emet-NOT_ASSESSED{ background:rgba(125,139,163,.12); color:#7d8ba3; }
+.emet-link{
+  display:inline-block; margin-top:12px; color:#2dd4bf; font-size:12.5px; text-decoration:none;
+}
