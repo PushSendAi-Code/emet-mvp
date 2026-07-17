@@ -27,6 +27,76 @@ from .config import ROOT
 
 PROFILE_DIR = ROOT / ".browser_profile"
 
+# In-memory connection status per source: disconnected | connecting | connected | failed.
+# A one-process demo store; it resets on restart (the underlying session persists on disk).
+WEB_STATUS: dict[str, str] = {}
+
+
+def _slug(source: str) -> str:
+    return "claude" if "claude" in source.lower() else "chatgpt"
+
+
+def _profile(source: str) -> Path:
+    """Separate on-disk profile per site, so ChatGPT and Claude sessions don't collide
+    (a persistent Chromium context locks its profile — one browser per profile)."""
+    d = PROFILE_DIR / _slug(source)
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def has_session(source: str) -> bool:
+    """Best-effort: does the profile hold a real cookie store? Used for the status dot
+    on startup without launching a browser. Not authoritative — a stale cookie may not
+    still be valid — but good enough to show 'connect' vs 'connected'."""
+    ck = _profile(source) / "Default" / "Cookies"
+    try:
+        return ck.exists() and ck.stat().st_size > 20_000
+    except OSError:
+        return False
+
+
+def status(source: str) -> str:
+    live = WEB_STATUS.get(source)
+    if live:
+        return live
+    return "connected" if has_session(source) else "disconnected"
+
+
+def login(source: str, *, timeout_s: int = 240) -> None:
+    """Open a real browser window at the site's login page and wait until the user is
+    signed in (the prompt box appears), then close — the session persists on disk for
+    later ask_web() calls. Intended to run in a background thread; updates WEB_STATUS."""
+    WEB_STATUS[source] = "connecting"
+    try:
+        from playwright.sync_api import TimeoutError as PWTimeout  # noqa: F401
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        WEB_STATUS[source] = "failed"
+        return
+    if source not in SITES:
+        WEB_STATUS[source] = "failed"
+        return
+    cfg = SITES[source]
+    try:
+        with sync_playwright() as p:
+            ctx = p.chromium.launch_persistent_context(
+                str(_profile(source)), headless=False,
+                viewport={"width": 1280, "height": 900},
+                args=["--disable-blink-features=AutomationControlled"],
+            )
+            page = ctx.pages[0] if ctx.pages else ctx.new_page()
+            try:
+                page.goto(cfg["url"], wait_until="domcontentloaded", timeout=30_000)
+                # The prompt box only renders once you're authenticated — that is our
+                # "logged in" signal. Give the human time to sign in and clear Cloudflare.
+                page.wait_for_selector(cfg["input"], timeout=timeout_s * 1000)
+                WEB_STATUS[source] = "connected"
+                page.wait_for_timeout(800)
+            finally:
+                ctx.close()
+    except Exception:
+        WEB_STATUS[source] = "failed"
+
 SITES = {
     "ChatGPT (web)": {
         "url": "https://chatgpt.com/",
@@ -65,13 +135,12 @@ def ask_web(prompt: str, source: str = "ChatGPT (web)", *, timeout_s: int = 90) 
     if source not in SITES:
         raise BrowserError(f"Unknown web source: {source!r}")
     cfg = SITES[source]
-    PROFILE_DIR.mkdir(exist_ok=True)
 
     with sync_playwright() as p:
         # Headed + persistent: the human can solve login/Cloudflare once, and the
-        # cookies survive in PROFILE_DIR for subsequent calls.
+        # cookies survive in the per-source profile for subsequent calls.
         ctx = p.chromium.launch_persistent_context(
-            str(PROFILE_DIR), headless=False,
+            str(_profile(source)), headless=False,
             viewport={"width": 1280, "height": 900},
             args=["--disable-blink-features=AutomationControlled"],
         )

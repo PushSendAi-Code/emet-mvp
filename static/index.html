@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Emet — Trust Layer</title>
+<title>Emet — AI Compliance Layer</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root{
@@ -31,6 +31,17 @@
   nav button:hover{color:var(--ink);background:var(--panel2)}
   nav button.on{background:var(--panel2);color:var(--teal)}
 
+  /* connect-your-AI-session buttons (top right) */
+  .connect{display:flex;gap:8px;margin-left:14px;padding-left:14px;border-left:1px solid var(--line)}
+  .cbtn{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);
+        color:var(--muted);font:inherit;font-size:12.5px;font-weight:500;padding:7px 12px;border-radius:7px;cursor:pointer}
+  .cbtn:hover{border-color:var(--teal);color:var(--ink)}
+  .cdot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex-shrink:0;transition:.2s}
+  .cdot.connected{background:var(--teal);box-shadow:0 0 0 3px rgba(45,212,191,.16)}
+  .cdot.connecting{background:var(--amber);animation:cpulse 1s infinite}
+  .cdot.failed{background:var(--red)}
+  @keyframes cpulse{0%,100%{opacity:1}50%{opacity:.3}}
+
   main{max-width:1180px;margin:0 auto;padding:28px 26px 80px}
   .view{display:none} .view.on{display:block}
   h2{font-size:19px;font-weight:650;margin-bottom:5px}
@@ -41,10 +52,10 @@
 
   /* --- ask --- */
   .askbar{display:flex;gap:10px}
-  select,input[type=text]{background:var(--panel2);border:1px solid var(--line);color:var(--ink);
-    font:inherit;padding:11px 13px;border-radius:8px;outline:0}
+  select,input[type=text],input[type=password]{background:var(--panel2);border:1px solid var(--line);
+    color:var(--ink);font:inherit;padding:11px 13px;border-radius:8px;outline:0}
   input[type=text]{flex:1}
-  input[type=text]:focus,select:focus{border-color:var(--teal)}
+  input[type=text]:focus,input[type=password]:focus,select:focus{border-color:var(--teal)}
   button.go{background:var(--teal);color:#04121a;border:0;font:inherit;font-weight:650;
     padding:11px 22px;border-radius:8px;cursor:pointer}
   button.go:disabled{opacity:.45;cursor:default}
@@ -129,10 +140,31 @@
 </head>
 <body>
 
+<!-- ============ LOGIN GATE ============ -->
+<div id="login" style="position:fixed;inset:0;z-index:100;background:var(--bg);
+     display:none;align-items:center;justify-content:center">
+  <div class="card" style="width:360px;max-width:92vw">
+    <div style="display:flex;align-items:center;gap:11px;margin-bottom:6px">
+      <div class="logo">✓</div>
+      <div class="brand">EMET <span>AI</span></div>
+    </div>
+    <p class="sub" style="margin:6px 0 18px">Sign in to the AI compliance layer.</p>
+    <input id="lg-email" type="text" placeholder="you@acme.com" autocomplete="username"
+      style="width:100%;margin-bottom:10px">
+    <input id="lg-pw" type="password" placeholder="Password" autocomplete="current-password"
+      style="width:100%;margin-bottom:14px">
+    <button class="go" id="lg-btn" style="width:100%">Sign in</button>
+    <div id="lg-err" class="flag" style="display:none;margin-top:12px"></div>
+    <div class="note" style="margin-top:16px">Seeded for the MVP —
+      admin: <b>admin@acme.com / admin</b> · user: <b>sarah@acme.com / sarah</b>.
+      Change these in any real deployment.</div>
+  </div>
+</div>
+
 <header>
   <div class="logo">✓</div>
   <div class="brand">EMET <span>AI</span></div>
-  <div class="tag">The trust layer between your people and any AI assistant</div>
+  <div class="tag">AI compliance &amp; trust layer between your people and any AI assistant</div>
   <div class="spacer"></div>
   <nav>
     <button data-v="dashboard" class="on">Dashboard</button>
@@ -142,13 +174,23 @@
     <button data-v="metrics">Measure</button>
     <button data-v="policy">Policy</button>
   </nav>
+  <div class="connect">
+    <button class="cbtn" data-src="ChatGPT (web)" title="Connect your ChatGPT session"><span class="cdot"></span>ChatGPT</button>
+    <button class="cbtn" data-src="Claude (web)" title="Connect your Claude session"><span class="cdot"></span>Claude</button>
+  </div>
+  <div class="connect" id="userbox" style="display:none">
+    <a class="cbtn" id="adminlink" href="/admin" style="display:none"
+       title="Admin dashboard">⚙ Admin</a>
+    <span class="tag" id="whoami" style="border:0;padding-left:4px"></span>
+    <button class="cbtn" id="logout" title="Sign out">Logout</button>
+  </div>
 </header>
 
 <main>
 
 <!-- ============ DASHBOARD ============ -->
 <section id="dashboard" class="view on">
-  <h2>Governance dashboard</h2>
+  <h2>AI compliance dashboard</h2>
   <p class="sub">Every AI interaction across your organisation — governed, verified, and on
     the record. This is the answer to “what is our AI doing?”, which most companies cannot give.</p>
   <div id="dash"><div class="load">Loading…</div></div>
@@ -220,7 +262,7 @@
       </select>
       <button class="go" id="f-go">Filter</button>
       <div class="spacer"></div>
-      <a class="chip" href="/api/audit.csv" download>↓ Export CSV</a>
+      <button class="chip" id="export-csv">↓ Export CSV</button>
     </div>
     <div class="scroll"><table id="audit"><tbody><tr><td class="load">Loading…</td></tr></tbody></table></div>
   </div>
@@ -251,6 +293,51 @@
 const $ = s => document.querySelector(s);
 const esc = s => (s??'').toString().replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const bandClass = b => 'b-' + (b||'').replace(/\s+/g,'');
+
+// ---- auth: one bearer token in localStorage, injected into every /api and /v1 call.
+// Wrapping fetch means the rest of the app code stays auth-unaware.
+const TOKEN = () => localStorage.getItem('emet_token');
+const _fetch = window.fetch.bind(window);
+window.fetch = (url, opts={}) => {
+  const t = TOKEN();
+  if (t && typeof url === 'string' && (url.startsWith('/api') || url.startsWith('/v1'))){
+    opts.headers = {...(opts.headers||{}), 'Authorization': 'Bearer ' + t};
+  }
+  return _fetch(url, opts).then(r => { if (r.status === 401) showLogin(); return r; });
+};
+
+function showLogin(){ localStorage.removeItem('emet_token'); $('#login').style.display='flex'; }
+function hideLogin(){ $('#login').style.display='none'; }
+
+async function doLogin(){
+  $('#lg-err').style.display='none';
+  const r = await _fetch('/api/auth/login', {method:'POST',
+    headers:{'content-type':'application/json'},
+    body: JSON.stringify({email:$('#lg-email').value.trim(), password:$('#lg-pw').value})});
+  if(!r.ok){ const e=await r.json().catch(()=>({}));
+    $('#lg-err').textContent = e.detail || 'Sign-in failed'; $('#lg-err').style.display='block'; return; }
+  const d = await r.json();
+  localStorage.setItem('emet_token', d.access_token);
+  hideLogin(); renderUser(d.user); boot();
+}
+function renderUser(me){
+  $('#userbox').style.display='flex';
+  $('#whoami').textContent = (me.display_name || me.email) + (me.is_admin?' · admin':'');
+  $('#adminlink').style.display = me.is_admin ? 'flex' : 'none';
+}
+$('#lg-btn') && ($('#lg-btn').onclick = doLogin);
+document.addEventListener('DOMContentLoaded', ()=>{
+  $('#lg-pw').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+  $('#logout').onclick = ()=>{ localStorage.removeItem('emet_token'); location.reload(); };
+});
+
+async function ensureAuth(){
+  if(!TOKEN()){ showLogin(); return false; }
+  const r = await _fetch('/api/auth/me', {headers:{Authorization:'Bearer '+TOKEN()}});
+  if(!r.ok){ showLogin(); return false; }
+  renderUser(await r.json()); return true;
+}
+function boot(){ loadAssistants(); loadDashboard(); loadWebStatus(); }
 
 const SAMPLES = [
   'Which policy governs AI use with customer data?',
@@ -285,6 +372,10 @@ async function loadAssistants(){
     + ASSISTANTS.filter(a=>a.allowed).map(a=>`<option>${esc(a.name)}</option>`).join('')
     + '</optgroup><optgroup label="Your subscription (browser, no API key)">'
     + '<option>ChatGPT (web)</option><option>Claude (web)</option></optgroup>';
+  // Land on the configured default (a model that actually has a key), so the first
+  // click in a demo answers instead of erroring on an unconfigured provider.
+  const def = d.policy && d.policy.default_assistant;
+  if (def && ASSISTANTS.some(a=>a.allowed && a.name===def)){ $('#model').value = def; $('#c-model').value = def; }
   $('#chips').innerHTML = SAMPLES.map(s=>`<div class="chip">${esc(s.slice(0,52))}${s.length>52?'…':''}</div>`).join('');
   document.querySelectorAll('#chips .chip').forEach((c,i)=>c.onclick=()=>{ $('#q').value = SAMPLES[i]; ask(); });
 }
@@ -526,6 +617,20 @@ async function loadAudit(){
 }
 $('#f-go').onclick = loadAudit;
 
+// CSV export can't be a plain <a download> anymore: a native anchor navigation
+// carries no Authorization header, so the now-authenticated endpoint would 401.
+// Fetch it (the wrapper adds the token), then trigger a blob download.
+$('#export-csv').onclick = async () => {
+  const r = await fetch('/api/audit.csv');
+  if (!r.ok){ alert('Export failed: ' + r.status); return; }
+  const blob = await r.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'emet-evidence.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+};
+
 function showDetail(r){
   const pii = (r.redactions||[]).map(x=>`${x.entity} ×${x.count}`).join(', ');
   $('#detail').classList.remove('hide');
@@ -630,8 +735,34 @@ async function loadPolicy(){
   });
 }
 
-loadAssistants();
-loadDashboard();
+// ---- connect ChatGPT / Claude web sessions (the browser-automation login)
+async function loadWebStatus(){
+  try{
+    const d = await (await fetch('/api/web-status')).json();
+    document.querySelectorAll('.cbtn').forEach(b=>{
+      const st = (d.sources && d.sources[b.dataset.src]) || 'disconnected';
+      const dot = b.querySelector('.cdot');
+      dot.className = 'cdot' + (st==='connected'?' connected':st==='connecting'?' connecting':st==='failed'?' failed':'');
+      b.title = st==='connected' ? `${b.dataset.src.replace(' (web)','')} session connected`
+              : st==='connecting' ? 'A browser window is open — sign in to finish…'
+              : st==='failed' ? 'Connection failed — click to retry'
+              : `Click to connect your ${b.dataset.src.replace(' (web)','')} session (opens a browser to log in once)`;
+    });
+  }catch(e){}
+}
+document.querySelectorAll('.cbtn').forEach(b=>b.onclick=async()=>{
+  b.querySelector('.cdot').className = 'cdot connecting';
+  await fetch('/api/web-login',{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({source:b.dataset.src})});
+  const iv = setInterval(async()=>{
+    await loadWebStatus();
+    const dot = b.querySelector('.cdot');
+    if(dot.classList.contains('connected') || dot.classList.contains('failed')) clearInterval(iv);
+  }, 2500);
+  setTimeout(()=>clearInterval(iv), 300000); // stop polling after 5 min
+});
+
+ensureAuth().then(ok => { if (ok) boot(); });
 </script>
 </body>
 </html>

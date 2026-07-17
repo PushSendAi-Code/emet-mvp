@@ -26,8 +26,20 @@ def init():
     """Create the extension and the tables. Idempotent."""
     from sqlalchemy import text
 
-    from . import models  # noqa: F401 — registers the mappers
+    from . import models  # noqa: F401 — registers the evidence mappers
+    from .auth import models as _auth_models  # noqa: F401 — users
+    from .authz import models as _authz_models  # noqa: F401 — org/dept/team/policy
 
     with engine.begin() as conn:
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     Base.metadata.create_all(engine)
+
+    # create_all() never ALTERs an existing table, and `interactions` predates the
+    # tenancy columns. Add them in place so existing evidence is preserved rather
+    # than dropped. Idempotent; safe on every boot. (A real deployment would run
+    # Alembic here — see docs/Architecture-TO-BE.md, pending work.)
+    with engine.begin() as conn:
+        conn.execute(text(
+            "ALTER TABLE interactions "
+            "ADD COLUMN IF NOT EXISTS org_id INTEGER, "
+            "ADD COLUMN IF NOT EXISTS user_id INTEGER"))
