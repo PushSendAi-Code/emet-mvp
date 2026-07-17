@@ -133,10 +133,14 @@ that, in different words.
   hand-weighted sum with hand-picked caps, fitted to no outcome data. Lead with the
   **band** and the **per-claim table** — those are what a human can act on and an auditor
   can file. The number earns its place only after calibration against outcomes.
-- **No auth yet.** Do not expose this. A security product on an open URL is a
-  self-refuting artifact.
-- **Governance state is in-memory** (`policy.STATE`); it moves to Postgres the moment a
-  second admin touches it.
+- **Auth + authorization now shipped** (2026-07-16). JWT login with Admin/User roles, a
+  deterministic Org→Dept→Team→User policy engine (models, tools, RAG sources, daily limits,
+  features — child-narrows-only), `org_id` multi-tenancy on every interaction, and an admin
+  console at `/admin`. Stdlib JWT + pbkdf2, no new deps; the `AuthProvider` seam swaps in
+  Keycloak/WorkOS/Auth0 later. Design: [`docs/`](docs/Emet-Architecture-MOC.md). Seeded admin
+  `admin@acme.com` / `admin` — **change it** and set `EMET_JWT_SECRET` before exposing this.
+- **Per-scope access state now lives in Postgres** (the Policy Engine). The old in-memory
+  `policy.STATE` remains only as the org-wide IT allow-list / last-line assertion.
 - **The corpus is nine synthetic bank documents**, written for this MVP — not real bank
   policy. They interlock deliberately: the Northwind DPA's 90-day retention contradicts
   the Master Template's 30-day standard, so contract questions have a real deviation to

@@ -32,6 +32,25 @@ OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
 
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 
+# --- Identity & access (MVP) ----------------------------------------------
+# Simple, self-contained auth: stdlib JWT (HS256) + pbkdf2 password hashing, no
+# external IdP. The AuthProvider interface (emet/auth/provider.py) is the seam
+# that lets Keycloak/WorkOS/Auth0 drop in later without touching authz or the
+# pipeline. See ADR-001.
+#
+# In production this secret MUST come from the environment. The dev fallback is
+# deliberately obvious so a forgotten override fails loud in review, not silent.
+JWT_SECRET = os.getenv("EMET_JWT_SECRET", "dev-only-change-me-in-production")
+JWT_ALGO = "HS256"
+ACCESS_TTL_MIN = int(os.getenv("EMET_ACCESS_TTL_MIN", "60"))       # short-lived
+REFRESH_TTL_MIN = int(os.getenv("EMET_REFRESH_TTL_MIN", str(60 * 24 * 7)))  # 7d
+AUTH_PROVIDER = os.getenv("EMET_AUTH_PROVIDER", "local")           # local | oidc(future)
+
+# Bootstrap admin, created on first boot if the users table is empty. Change the
+# password immediately in any real deployment.
+SEED_ADMIN_EMAIL = os.getenv("EMET_ADMIN_EMAIL", "admin@acme.com")
+SEED_ADMIN_PASSWORD = os.getenv("EMET_ADMIN_PASSWORD", "admin")
+
 # Embeddings run on Ollama: local, free, and immune to the free-tier 429s that
 # made the prototype unusable with two concurrent users.
 EMBED_MODEL = os.getenv("OLLAMA_EMBED_MODEL", "nomic-embed-text")

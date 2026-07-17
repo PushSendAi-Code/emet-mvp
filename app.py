@@ -12,23 +12,31 @@ Two surfaces:
 import time
 from datetime import datetime, timedelta, timezone
 
-from fastapi import FastAPI, Query
+from fastapi import Depends, FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from emet import db, evidence, pipeline, policy, retrieval
+from emet import authz, db, evidence, pipeline, policy, retrieval, seed
+from emet.auth.deps import current_user, optional_user, require_role
+from emet.auth.provider import Principal
+from emet.auth.routes import router as auth_router
+from emet.authz.routes import router as admin_router
 from emet.config import ROOT
 from emet.providers import CATALOGUE
 
-app = FastAPI(title="Emet", version="0.2.0")
+app = FastAPI(title="Emet", version="0.3.0")
 
 # The browser extension calls this from chatgpt.com / claude.ai page contexts.
 # Wide-open for the MVP; a real deployment scopes this to the extension origin.
 app.add_middleware(
     CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"],
 )
+
+
+app.include_router(auth_router)
+app.include_router(admin_router)
 
 
 @app.on_event("startup")
@@ -42,6 +50,9 @@ def startup():
     if not n:
         n = retrieval.ingest()
         print(f"[emet] corpus ingested — {n} chunks")
+    seeded = seed.ensure_seed()
+    if seeded.get("seeded"):
+        print(f"[emet] seeded identity — org/dept/team + admin {seeded['admin']}")
     print(f"[emet] ready — {n} chunks, {len(CATALOGUE)} assistants")
 
 
@@ -54,17 +65,35 @@ class AskBody(BaseModel):
 
 
 @app.post("/api/ask")
-def ask(body: AskBody):
+def ask(body: AskBody, principal: Principal = Depends(current_user)):
     if not body.question.strip():
         return {"error": "empty question"}
+    az = authz.authorize(principal, model=body.assistant, feature="ask")
+    if not az.allowed:
+        iid = evidence.record(
+            user=principal.email, question=body.question.strip(),
+            assistant=body.assistant or "", blocked=True, block_reason=az.reason,
+            band="Blocked", flagged=True, flag_reason=az.reason,
+            org_id=principal.org_id, user_id=principal.user_id)
+        return {"id": iid, "blocked": True, "answer": az.reason, "band": "Blocked",
+                "flagged": True, "flag_reason": az.reason, "truth_score": 0,
+                "claims": [], "sources": []}
     return pipeline.run(body.question.strip(), assistant=body.assistant,
-                        user=body.user)
+                        user=principal.email, org_id=principal.org_id,
+                        user_id=principal.user_id)
 
 
 @app.get("/api/assistants")
-def assistants():
-    return {"assistants": policy.assistants(), "policy": {
-        k: v for k, v in policy.STATE.items() if k != "assistants"}}
+def assistants(principal: Principal = Depends(current_user)):
+    """Assistants visible to this principal = the catalogue's allow-list intersected
+    with the principal's effective policy. IT's global block still wins."""
+    eff = authz.resolve_effective_policy(principal)
+    rows = []
+    for a in policy.assistants():
+        rows.append({**a, "allowed": a["allowed"] and a["name"] in eff.models})
+    return {"assistants": rows,
+            "policy": {k: v for k, v in policy.STATE.items() if k != "assistants"},
+            "effective": eff.as_dict()}
 
 
 class PolicyBody(BaseModel):
@@ -75,14 +104,16 @@ class PolicyBody(BaseModel):
 
 
 @app.post("/api/policy")
-def set_policy(body: PolicyBody):
+def set_policy(body: PolicyBody, admin: Principal = Depends(require_role("admin"))):
+    """The org-wide IT allow-list (last-line assertion). Admin-only. Fine-grained,
+    per-scope policy lives in the Policy Engine (/api/admin/policies)."""
     if body.assistant is not None and body.allowed is not None:
         policy.set_allowed(body.assistant, body.allowed)
     if body.redact_pii is not None:
         policy.STATE["redact_pii"] = body.redact_pii
     if body.min_truth_score is not None:
         policy.STATE["min_truth_score"] = body.min_truth_score
-    return assistants()
+    return assistants(admin)
 
 
 # ---------------------------------------------------------------- evidence
@@ -91,30 +122,40 @@ def set_policy(body: PolicyBody):
 def audit(days: int = 90, user: str | None = None, model: str | None = None,
           band: str | None = None, flagged: bool | None = None,
           blocked: bool | None = None, redacted_only: bool = False,
-          limit: int = Query(200, le=1000)):
+          limit: int = Query(200, le=1000),
+          principal: Principal = Depends(current_user)):
     """The examiner view.
 
     "Show me every AI interaction that touched customer data last quarter — which
      models, what was redacted, what was blocked, which answers were flagged
      unsupported, and who reviewed them."
 
-    That question is the sale. This endpoint is the answer.
+    That question is the sale. This endpoint is the answer. Scoped to the caller's
+    organization; an admin sees the whole tenant.
     """
+    org_scope = None if principal.is_admin else principal.org_id
     since = datetime.now(timezone.utc) - timedelta(days=days)
     rows = evidence.query(since=since, user=user, model=model, band=band,
                           flagged=flagged, blocked=blocked,
-                          redacted_only=redacted_only, limit=limit)
+                          redacted_only=redacted_only, limit=limit,
+                          org_id=org_scope)
     return {"count": len(rows), "interactions": rows}
 
 
 @app.get("/api/audit.csv", response_class=PlainTextResponse)
-def audit_csv(days: int = 90, redacted_only: bool = False):
+def audit_csv(days: int = 90, redacted_only: bool = False,
+              principal: Principal = Depends(current_user)):
     """Exportable evidence. A record you cannot hand to an auditor is not evidence."""
     import csv
     import io
 
+    az = authz.authorize(principal, feature="export_evidence")
+    if not az.allowed:
+        return PlainTextResponse(az.reason, status_code=403)
+    org_scope = None if principal.is_admin else principal.org_id
     since = datetime.now(timezone.utc) - timedelta(days=days)
-    rows = evidence.query(since=since, redacted_only=redacted_only, limit=1000)
+    rows = evidence.query(since=since, redacted_only=redacted_only, limit=1000,
+                          org_id=org_scope)
 
     buf = io.StringIO()
     w = csv.writer(buf)
@@ -145,16 +186,48 @@ class GovernExternalBody(BaseModel):
 
 
 @app.post("/api/verify-external")
-def verify_external(body: GovernExternalBody):
+def verify_external(body: GovernExternalBody,
+                    principal: Principal | None = Depends(optional_user)):
     """The browser-extension path: govern + verify an answer Emet did not generate.
 
     Uses the employee's own ChatGPT/Claude subscription. No API key. Emet reads the
     conversation off the page and checks it against the approved corpus.
+
+    Auth is OPTIONAL here (MVP): the extension predates the login flow. When a token
+    is present the interaction is attributed to the principal's org; otherwise it is
+    recorded unattributed. See docs/Authentication.md.
     """
     if not body.question.strip() or not body.answer.strip():
         return {"error": "question and answer are both required"}
+    user = principal.email if principal else body.user
     return pipeline.govern_external(body.question.strip(), body.answer.strip(),
-                                    source=body.source, user=body.user)
+                                    source=body.source, user=user)
+
+
+class WebLoginBody(BaseModel):
+    source: str   # "ChatGPT (web)" | "Claude (web)"
+
+
+@app.post("/api/web-login")
+def web_login(body: WebLoginBody):
+    """Open a browser so the user signs into their ChatGPT/Claude session once.
+    Runs in a background thread; the header dot polls /api/web-status."""
+    import threading
+
+    from emet import browser
+    src = body.source
+    if src not in browser.SITES:
+        return {"error": f"unknown source: {src}"}
+    if browser.WEB_STATUS.get(src) == "connecting":
+        return {"status": "connecting"}
+    threading.Thread(target=browser.login, args=(src,), daemon=True).start()
+    return {"status": "connecting"}
+
+
+@app.get("/api/web-status")
+def web_status():
+    from emet import browser
+    return {"sources": {s: browser.status(s) for s in browser.SITES}}
 
 
 class AskWebBody(BaseModel):
@@ -164,26 +237,38 @@ class AskWebBody(BaseModel):
 
 
 @app.post("/api/ask-web")
-def ask_web(body: AskWebBody):
+def ask_web(body: AskWebBody, principal: Principal = Depends(current_user)):
     """Govern -> drive ChatGPT/Claude in a logged-in browser (no API key) -> verify.
 
     DEMO path (browser automation; see emet/browser.py). First call opens a real
     browser window — log into ChatGPT/Claude once and the session is remembered.
+    Requires the 'web_automation' feature and the matching 'web:*' tool grant.
     """
     if not body.question.strip():
         return {"error": "empty question"}
+    tool = "web:Claude" if "Claude" in body.source else "web:ChatGPT"
+    az = authz.authorize(principal, feature="web_automation", tool=tool)
+    if not az.allowed:
+        iid = evidence.record(
+            user=principal.email, question=body.question.strip(),
+            assistant=body.source, provider="governed", blocked=True,
+            block_reason=az.reason, band="Blocked", flagged=True,
+            flag_reason=az.reason, org_id=principal.org_id, user_id=principal.user_id)
+        return {"id": iid, "blocked": True, "answer": az.reason, "band": "Blocked",
+                "source": body.source, "claims": [], "sources": [], "redactions": []}
     return pipeline.ask_via_web(body.question.strip(), source=body.source,
-                                user=body.user)
+                                user=principal.email)
 
 
 @app.get("/api/overview")
-def api_overview(days: int = 30):
-    """Aggregate stats for the admin dashboard."""
+def api_overview(days: int = 30, principal: Principal = Depends(current_user)):
+    """Aggregate stats for the governance dashboard. Requires login."""
     return evidence.overview(days=days)
 
 
 @app.get("/api/metrics")
-def metrics(days: int = 30, threshold: float = 0.05):
+def metrics(days: int = 30, threshold: float = 0.05,
+            principal: Principal = Depends(current_user)):
     """The measured confabulation rate.
 
     NIST AI 600-1 asks organizations to "measure and monitor confabulation rates,
@@ -202,9 +287,10 @@ class ReviewBody(BaseModel):
 
 
 @app.post("/api/review")
-def review(body: ReviewBody):
-    """Human oversight. ISO 42001 A.8.4 — the first evidence an auditor requests."""
-    rid = evidence.review(body.interaction_id, body.reviewer, body.decision,
+def review(body: ReviewBody, principal: Principal = Depends(current_user)):
+    """Human oversight. ISO 42001 A.8.4 — the first evidence an auditor requests.
+    The reviewer of record is the authenticated principal, not a free-text field."""
+    rid = evidence.review(body.interaction_id, principal.email, body.decision,
                           body.note)
     return {"review_id": rid}
 
@@ -224,20 +310,39 @@ class ChatCompletionBody(BaseModel):
 
 
 @app.post("/v1/chat/completions")
-def chat_completions(body: ChatCompletionBody):
+def chat_completions(body: ChatCompletionBody,
+                     principal: Principal = Depends(current_user)):
     """OpenAI-compatible. Point any internal app's base_url here and it is governed.
 
-    The response is a normal chat completion, plus an `emet` block carrying the
-    band, the per-claim verdicts, the sources, what was redacted, and the id of the
-    evidence row. Existing clients ignore the extra key; ours reads it.
+    Now behind auth: the caller presents a Bearer token, and the Policy Engine
+    authorizes the requested model + daily limits BEFORE the request reaches the
+    pipeline. A policy denial is written to the evidence log, stamped with the
+    principal's org — a refusal that isn't logged is not a control.
     """
     question = next((m.content for m in reversed(body.messages)
                      if m.role == "user"), "")
     if not question.strip():
         return {"error": {"message": "no user message", "type": "invalid_request"}}
 
+    az = authz.authorize(principal, model=body.model, feature="ask")
+    if not az.allowed:
+        iid = evidence.record(
+            user=principal.email, question=question.strip(), assistant=body.model,
+            blocked=True, block_reason=az.reason, band="Blocked", flagged=True,
+            flag_reason=az.reason, org_id=principal.org_id, user_id=principal.user_id,
+            signals={"authz": az.effective.as_dict()})
+        return {
+            "id": f"emet-{iid}", "object": "chat.completion",
+            "created": int(time.time()), "model": body.model,
+            "choices": [{"index": 0, "finish_reason": "content_filter",
+                         "message": {"role": "assistant", "content": az.reason}}],
+            "emet": {"evidence_id": iid, "band": "Blocked", "blocked": True,
+                     "flag_reason": az.reason},
+        }
+
     r = pipeline.run(question.strip(), assistant=body.model,
-                     user=body.user or "gateway", do_verify=body.emet_verify)
+                     user=principal.email, do_verify=body.emet_verify,
+                     org_id=principal.org_id, user_id=principal.user_id)
 
     finish = "content_filter" if r.get("blocked") else "stop"
     return {
@@ -283,3 +388,10 @@ app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 @app.get("/")
 def home():
     return FileResponse(ROOT / "static" / "index.html")
+
+
+@app.get("/admin")
+def admin_console():
+    """The admin dashboard. The page itself is public HTML; every /api/admin/* call
+    it makes is admin-gated server-side, so a non-admin who opens it sees only 403s."""
+    return FileResponse(ROOT / "static" / "admin.html")

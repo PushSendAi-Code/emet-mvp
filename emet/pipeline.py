@@ -199,8 +199,13 @@ def govern_external(question: str, answer: str, *, source: str = "ChatGPT (web)"
 
 
 def run(question: str, *, assistant: str | None = None, user: str = "unknown",
-        do_verify: bool = True) -> dict:
+        do_verify: bool = True, org_id: int | None = None,
+        user_id: int | None = None) -> dict:
     t0 = time.time()
+
+    # Tenancy stamp, threaded into every evidence.record() below so the examiner
+    # view can scope by organization and attribute to the authenticated principal.
+    ev = {"org_id": org_id, "user_id": user_id}
 
     def elapsed():
         return int((time.time() - t0) * 1000)
@@ -212,7 +217,7 @@ def run(question: str, *, assistant: str | None = None, user: str = "unknown",
             user=user, question=question, assistant=assistant or "",
             blocked=True, block_reason=decision.reason,
             band="Blocked", flagged=True, flag_reason=decision.reason,
-            latency_ms=elapsed(),
+            latency_ms=elapsed(), **ev,
         )
         return {"id": iid, "blocked": True, "answer": decision.reason,
                 "band": "Blocked", "block_reason": decision.reason,
@@ -239,7 +244,7 @@ def run(question: str, *, assistant: str | None = None, user: str = "unknown",
             redactions=red.found, band="No source", flagged=True,
             flag_reason="Out of scope: no approved source is relevant.",
             signals={"retrieval_confidence": round(hits[0]["similarity"], 3) if hits else 0.0},
-            latency_ms=elapsed(),
+            latency_ms=elapsed(), **ev,
         )
         return {"id": iid, "blocked": True, "answer": msg, "band": "No source",
                 "flagged": True,
@@ -263,7 +268,7 @@ def run(question: str, *, assistant: str | None = None, user: str = "unknown",
             blocked=True, block_reason=f"Upstream provider error: {e}",
             band="Error", flagged=True,
             flag_reason="Upstream error — NOT a verification failure.",
-            latency_ms=elapsed(),
+            latency_ms=elapsed(), **ev,
         )
         return {"id": iid, "blocked": True, "answer": str(e), "band": "Error",
                 "truth_score": 0, "claims": [], "sources": [], "assistant": name,
@@ -282,7 +287,7 @@ def run(question: str, *, assistant: str | None = None, user: str = "unknown",
             redactions=red.found, band="No source", flagged=True,
             flag_reason="The model declined: sources were insufficient.",
             latency_ms=elapsed(), prompt_tokens=res.prompt_tokens,
-            completion_tokens=res.completion_tokens,
+            completion_tokens=res.completion_tokens, **ev,
         )
         return {"id": iid, "blocked": False, "answer": msg, "band": "No source",
                 "truth_score": 0, "claims": [], "sources": [], "assistant": name,
@@ -316,7 +321,7 @@ def run(question: str, *, assistant: str | None = None, user: str = "unknown",
         flagged=scored["flagged"], flag_reason=scored["flag_reason"],
         signals=scored["signals"], claims=claims,
         latency_ms=elapsed(), prompt_tokens=res.prompt_tokens,
-        completion_tokens=res.completion_tokens,
+        completion_tokens=res.completion_tokens, **ev,
     )
 
     return {
