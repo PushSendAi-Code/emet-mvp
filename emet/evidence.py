@@ -17,11 +17,13 @@ def record(*, user, question, answer="", assistant="", provider="",
            blocked=False, block_reason="", redactions=None, sources=None,
            truth_score=0, band="", flagged=False, flag_reason="",
            signals=None, claims=None, latency_ms=0,
-           prompt_tokens=0, completion_tokens=0) -> int:
+           prompt_tokens=0, completion_tokens=0,
+           org_id=None, user_id=None) -> int:
     """Append one interaction. Returns its id. Never updates an existing row."""
     with session() as s:
         row = Interaction(
             user=user, question=question, answer=answer,
+            org_id=org_id, user_id=user_id,
             assistant=assistant, provider=provider,
             model_requested=model_requested, model_attested=model_attested,
             attested=attested,
@@ -58,7 +60,8 @@ def review(interaction_id: int, reviewer: str, decision: str, note: str = "") ->
 
 
 def query(*, since=None, until=None, user=None, model=None, band=None,
-          flagged=None, blocked=None, redacted_only=False, limit=200):
+          flagged=None, blocked=None, redacted_only=False, limit=200,
+          org_id=None):
     """The examiner view.
 
     Shaped by the question a compliance officer actually gets asked:
@@ -77,6 +80,9 @@ def query(*, since=None, until=None, user=None, model=None, band=None,
             q = q.where(Interaction.ts <= until)
         if user:
             q = q.where(Interaction.user == user)
+        if org_id is not None:
+            # Tenant boundary: a non-admin examiner sees only their organization.
+            q = q.where(Interaction.org_id == org_id)
         if model:
             # Match on what ACTUALLY ran, not what was requested.
             q = q.where(Interaction.model_attested.ilike(f"%{model}%"))
@@ -99,6 +105,8 @@ def _serialize(s, r: Interaction) -> dict:
         "id": r.id,
         "ts": r.ts.isoformat(),
         "user": r.user,
+        "org_id": r.org_id,
+        "user_id": r.user_id,
         "question": r.question,
         "answer": r.answer,
         "assistant": r.assistant,

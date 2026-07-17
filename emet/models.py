@@ -45,6 +45,12 @@ class Interaction(Base):
                                          index=True)
     user: Mapped[str] = mapped_column(String(200), index=True, default="unknown")
 
+    # --- tenancy (nullable: pre-auth rows and extension/system paths have none) ---
+    # org_id is the tenant boundary; the examiner view scopes to it. user_id ties a
+    # row to the authenticated principal, independent of the email string in `user`.
+    org_id: Mapped[int | None] = mapped_column(Integer, index=True, default=None)
+    user_id: Mapped[int | None] = mapped_column(Integer, index=True, default=None)
+
     # --- what was asked, after redaction. The raw text never lands here. ---
     question: Mapped[str] = mapped_column(Text)
     answer: Mapped[str] = mapped_column(Text, default="")
