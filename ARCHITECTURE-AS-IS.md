@@ -1,8 +1,15 @@
 # Emet AI — As-Is Architecture
 
-*What exists in the codebase today, 2026-07-15. No redesign, no optimization. Where a
-component from the target spec is not actually implemented, it is marked **NOT BUILT** or
+*What existed in the codebase as of 2026-07-15. No redesign, no optimization. Where a
+component from the target spec was not implemented, it is marked **NOT BUILT** or
 **ASSUMPTION** rather than drawn as if it exists.*
+
+> **Update 2026-07-16:** the identity + authorization layer has since been **built** —
+> authentication, an Org→Dept→Team→User policy engine, multi-tenancy, and an admin dashboard.
+> This document still describes the *governance/verification core*, which is unchanged. For the
+> added layer see [[docs/Emet-Architecture-MOC|docs/Emet-Architecture-MOC]] and
+> [[docs/Architecture-TO-BE|docs/Architecture-TO-BE]]. The §6 rows below are annotated where the
+> status has since changed.
 
 ---
 
@@ -186,7 +193,8 @@ edit). **No cryptographic integrity layer (hash-chain / signed exports) exists y
 | **Audit logging** | ✅ built — same store as evidence; every path (incl. blocked) recorded | `evidence.py` |
 | **Trust scoring** | 🟡 built but **uncalibrated** — 0–100 + bands; bands are the intended headline | `verify.score` |
 | **Risk scoring** | ❌ **NOT a separate engine** — governor emits a `classification` + `risks[]` (risk-adjacent), but there is no dedicated risk score | `governor.py` |
-| **Authentication / RBAC / multi-tenancy** | ❌ **NOT BUILT** — no auth, single logical tenant | — |
+| **Authentication / RBAC / multi-tenancy** | ✅ **BUILT 2026-07-16** — JWT auth + Admin/User roles; deterministic Org→Dept→Team→User policy engine; `org_id` tenant boundary on every interaction. See [[docs/Authentication]], [[docs/Authorization]], [[docs/Organization-Hierarchy]] | `emet/auth/`, `emet/authz/` |
+| **Admin console** | ✅ **BUILT 2026-07-16** — manage users, hierarchy, and policy at `/admin`, all through the Policy Engine | `static/admin.html`, [[docs/Admin-Dashboard]] |
 | **Evidence integrity (tamper-evidence)** | ❌ **NOT BUILT** | — |
 
 Legend: ✅ built · 🟡 partial / differs from spec · ❌ not built

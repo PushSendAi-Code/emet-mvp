@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emet — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#080b12; --panel:#0e1420; --panel2:#131b2a; --line:#1e2939;
+    --ink:#e8edf5; --muted:#7d8ba3; --dim:#55617a;
+    --teal:#2dd4bf; --gold:#d4a24c; --red:#f4635e; --amber:#e8a33d;
+    --mono:'IBM Plex Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  header{display:flex;align-items:center;gap:14px;padding:16px 26px;border-bottom:1px solid var(--line);
+    background:var(--panel);position:sticky;top:0;z-index:10}
+  .logo{width:30px;height:30px;border-radius:50%;background:#fff;color:var(--gold);display:grid;place-items:center;font-size:17px;font-weight:700}
+  .brand{font-size:17px;font-weight:700;letter-spacing:.02em}
+  .brand span{color:var(--gold)}
+  .tag{font-size:12px;color:var(--muted);border-left:1px solid var(--line);padding-left:14px}
+  .spacer{flex:1}
+  nav{display:flex;gap:4px}
+  nav button{background:none;border:0;color:var(--muted);font:inherit;font-size:13.5px;font-weight:500;padding:7px 15px;border-radius:7px;cursor:pointer}
+  nav button:hover{color:var(--ink);background:var(--panel2)}
+  nav button.on{background:var(--panel2);color:var(--teal)}
+  .cbtn{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+    font:inherit;font-size:12.5px;font-weight:500;padding:7px 12px;border-radius:7px;cursor:pointer;text-decoration:none}
+  .cbtn:hover{border-color:var(--teal);color:var(--ink)}
+  main{max-width:1180px;margin:0 auto;padding:28px 26px 80px}
+  .view{display:none} .view.on{display:block}
+  h2{font-size:19px;font-weight:650;margin-bottom:5px}
+  .sub{color:var(--muted);font-size:13.5px;margin-bottom:22px;max-width:760px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:20px}
+  .card + .card{margin-top:16px}
+  h4{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);margin:22px 0 10px;font-weight:600}
+  h4:first-child{margin-top:0}
+  select,input[type=text],input[type=password],input[type=number]{background:var(--panel2);border:1px solid var(--line);
+    color:var(--ink);font:inherit;padding:9px 12px;border-radius:8px;outline:0}
+  select:focus,input:focus{border-color:var(--teal)}
+  button.go{background:var(--teal);color:#04121a;border:0;font:inherit;font-weight:650;padding:9px 18px;border-radius:8px;cursor:pointer}
+  button.go.sm{padding:5px 11px;font-size:12px}
+  button.ghost{background:var(--panel2);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:12px;padding:5px 11px;border-radius:6px;cursor:pointer}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);padding:9px 10px;border-bottom:1px solid var(--line);font-weight:600;white-space:nowrap}
+  td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+  tr:last-child td{border:0}
+  .mono{font:500 12px var(--mono)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:17px}
+  .stat .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
+  .stat .n{font-size:29px;font-weight:700;margin:7px 0 2px;font-family:var(--mono)}
+  .stat .h{font-size:12px;color:var(--muted)}
+  .pill{display:inline-block;font:600 10px var(--mono);padding:3px 7px;border-radius:4px;background:var(--panel2);border:1px solid var(--line)}
+  .pill.admin{color:var(--gold);border-color:rgba(212,162,76,.4)}
+  .row2{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:6px}
+  .fld{display:flex;flex-direction:column;gap:5px}
+  .fld label{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim)}
+  .chks{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .chk{display:flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);padding:6px 10px;border-radius:7px;font-size:12.5px;cursor:pointer}
+  .chk input{accent-color:var(--teal)}
+  .note{font-size:12.5px;color:var(--dim);margin-top:14px;padding-top:12px;border-top:1px solid var(--line);line-height:1.6}
+  .tree{font:13px var(--mono)}
+  .tree .o{color:var(--teal);margin-top:8px}
+  .tree .d{color:var(--ink);margin-left:18px}
+  .tree .t{color:var(--muted);margin-left:36px}
+  .toast{position:fixed;bottom:20px;right:20px;background:var(--panel2);border:1px solid var(--teal);color:var(--ink);
+    padding:12px 16px;border-radius:8px;font-size:13px;display:none;z-index:50}
+  .flag{padding:12px 14px;border-radius:8px;font-size:13.5px;background:rgba(244,99,94,.08);border:1px solid rgba(244,99,94,.25);color:#ffb3b0}
+  .load{color:var(--muted);font-size:13.5px;padding:22px 0;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">✓</div>
+  <div class="brand">EMET <span>AI</span></div>
+  <div class="tag">Admin — identity, hierarchy &amp; policy</div>
+  <div class="spacer"></div>
+  <nav>
+    <button data-v="analytics" class="on">Analytics</button>
+    <button data-v="users">Users</button>
+    <button data-v="org">Organization</button>
+    <button data-v="policies">Policies</button>
+    <button data-v="audit">Audit log</button>
+  </nav>
+  <a class="cbtn" href="/" style="margin-left:14px">← Console</a>
+  <button class="cbtn" id="logout">Logout</button>
+</header>
+
+<main>
+  <section id="analytics" class="view on">
+    <h2>Trust &amp; risk analytics</h2>
+    <p class="sub">Organisation-wide governance signal over the last 30 days, straight from the evidence log.</p>
+    <div id="an"><div class="load">Loading…</div></div>
+  </section>
+
+  <section id="users" class="view">
+    <h2>Users &amp; roles</h2>
+    <p class="sub">Create accounts, set roles, and place people in the hierarchy. Placement is what the Policy Engine resolves against.</p>
+    <div class="card">
+      <h4>Add a user</h4>
+      <div class="row2">
+        <div class="fld"><label>Email</label><input id="u-email" type="text" placeholder="jane@acme.com"></div>
+        <div class="fld"><label>Password</label><input id="u-pw" type="password" placeholder="temp password"></div>
+        <div class="fld"><label>Name</label><input id="u-name" type="text" placeholder="Jane"></div>
+        <div class="fld"><label>Role</label><select id="u-role"><option value="user">user</option><option value="admin">admin</option></select></div>
+        <div class="fld"><label>Org</label><select id="u-org"></select></div>
+        <div class="fld"><label>Dept</label><select id="u-dept"></select></div>
+        <div class="fld"><label>Team</label><select id="u-team"></select></div>
+        <button class="go" id="u-add">Create</button>
+      </div>
+    </div>
+    <div class="card"><div id="ulist"><div class="load">Loading…</div></div></div>
+  </section>
+
+  <section id="org" class="view">
+    <h2>Organization hierarchy</h2>
+    <p class="sub">Organization → Department → Team. Policies attach at any level and inherit downward.</p>
+    <div class="card">
+      <div class="row2">
+        <div class="fld"><label>New organization</label><input id="o-name" type="text" placeholder="Acme Bank"></div>
+        <button class="go" id="o-add">Add org</button>
+        <div class="fld"><label>New department (in org)</label><select id="d-org"></select></div>
+        <input id="d-name" type="text" placeholder="Retail Banking">
+        <button class="go" id="d-add">Add dept</button>
+        <div class="fld"><label>New team (in dept)</label><select id="t-dept"></select></div>
+        <input id="t-name" type="text" placeholder="Lending Ops">
+        <button class="go" id="t-add">Add team</button>
+      </div>
+    </div>
+    <div class="card"><h4>Current hierarchy</h4><div id="tree" class="tree"><div class="load">Loading…</div></div></div>
+  </section>
+
+  <section id="policies" class="view">
+    <h2>Policy configuration</h2>
+    <p class="sub">Set what a scope may use. A child can only narrow what its parent granted — the resolver clamps every allow-list and limit to the parent. Leave an allow-list untouched to inherit.</p>
+    <div class="card">
+      <div class="row2">
+        <div class="fld"><label>Scope</label><select id="p-scope"><option value="org">Organization</option><option value="dept">Department</option><option value="team">Team</option><option value="user">User</option></select></div>
+        <div class="fld"><label>Target</label><select id="p-target"></select></div>
+        <button class="ghost" id="p-load">Load</button>
+      </div>
+      <div id="p-form" style="display:none">
+        <h4>Models allowed <span style="color:var(--dim);text-transform:none;letter-spacing:0">(none checked = inherit all from parent)</span></h4>
+        <div class="chks" id="p-models"></div>
+        <h4>Tools allowed</h4><div class="chks" id="p-tools"></div>
+        <h4>RAG sources allowed</h4><div class="chks" id="p-sources"></div>
+        <h4>Limits &amp; features</h4>
+        <div class="row2">
+          <div class="fld"><label>Daily request limit</label><input id="p-req" type="number" placeholder="inherit" min="0"></div>
+          <div class="fld"><label>Daily token limit</label><input id="p-tok" type="number" placeholder="inherit" min="0"></div>
+        </div>
+        <div class="chks" id="p-features" style="margin-top:10px"></div>
+        <div style="margin-top:16px;display:flex;gap:10px;align-items:center">
+          <button class="go" id="p-save">Save policy</button>
+          <span id="p-inherit" class="note" style="margin:0;padding:0;border:0"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="audit" class="view">
+    <h2>Audit log</h2>
+    <p class="sub">Every interaction across the tenant — answered, refused, flagged — as the examiner sees it.</p>
+    <div class="card"><div id="aud"><div class="load">Loading…</div></div></div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => (s??'').toString().replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TOKEN = () => localStorage.getItem('emet_token');
+let CAT = {models:[],tools:[],sources:[],features:[]}, TREE = [], USERS = [];
+
+async function api(url, opts={}){
+  const t = TOKEN();
+  if(!t){ location.href='/'; throw new Error('no token'); }
+  opts.headers = {...(opts.headers||{}), 'Authorization':'Bearer '+t};
+  const r = await fetch(url, opts);
+  if(r.status===401){ location.href='/'; throw new Error('unauthorized'); }
+  if(r.status===403){ toast('403 — admin role required'); throw new Error('forbidden'); }
+  return r;
+}
+function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; setTimeout(()=>t.style.display='none',2600); }
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); $('#'+b.dataset.v).classList.add('on');
+  ({analytics:loadAnalytics,users:loadUsers,org:loadOrg,policies:loadPolicyTargets,audit:loadAudit}[b.dataset.v])();
+});
+$('#logout').onclick = ()=>{ localStorage.removeItem('emet_token'); location.href='/'; };
+
+// ---- analytics
+async function loadAnalytics(){
+  const d = await (await api('/api/admin/analytics?days=30')).json();
+  const o = d.overview.totals, c = d.confabulation.overall;
+  $('#an').innerHTML = `<div class="card"><div class="grid">
+    <div class="stat"><div class="k">Interactions · 30d</div><div class="n">${o.interactions}</div><div class="h">${o.answered} answered · ${o.blocked} refused</div></div>
+    <div class="stat"><div class="k">Refused at gateway</div><div class="n" style="color:var(--teal)">${o.blocked}</div><div class="h">before data left the building</div></div>
+    <div class="stat"><div class="k">Flagged unsupported</div><div class="n" style="color:${o.flagged?'var(--red)':'var(--ink)'}">${o.flagged}</div><div class="h">a claim the docs don't support</div></div>
+    <div class="stat"><div class="k">PII stopped</div><div class="n" style="color:var(--gold)">${o.pii_entities}</div><div class="h">across ${o.pii_interactions} interactions</div></div>
+    <div class="stat"><div class="k">Confabulation rate</div><div class="n" style="color:${c.breach?'var(--red)':'var(--teal)'}">${(c.confabulation_rate*100).toFixed(1)}%</div><div class="h">${c.with_unsupported_claim}/${c.verified_interactions} verified · ${c.breach?'BREACH':'ok'}</div></div>
+    <div class="stat"><div class="k">Version drift</div><div class="n" style="color:${o.version_drift?'var(--amber)':'var(--ink)'}">${o.version_drift}</div><div class="h">provider ran another version</div></div>
+  </div>
+  <h4>By model — confabulation</h4><table><thead><tr><th>Model</th><th>Rate</th><th>Flagged / total</th></tr></thead><tbody>
+  ${d.confabulation.by_model.map(m=>`<tr><td class="mono">${esc(m.model)}</td><td class="mono" style="color:${m.breach?'var(--red)':'var(--teal)'}">${(m.confabulation_rate*100).toFixed(1)}%</td><td class="mono">${m.with_unsupported_claim} / ${m.verified_interactions}</td></tr>`).join('')||'<tr><td colspan=3 class="load">No verified interactions yet.</td></tr>'}
+  </tbody></table></div>`;
+}
+
+// ---- users
+async function ensureMeta(){
+  if(!CAT.models.length) CAT = await (await api('/api/admin/catalogue')).json();
+  TREE = (await (await api('/api/admin/org-tree')).json()).organizations;
+}
+function orgOptions(sel, includeBlank){
+  return (includeBlank?'<option value="">—</option>':'') + TREE.map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join('');
+}
+async function loadUsers(){
+  await ensureMeta();
+  $('#u-org').innerHTML = orgOptions(null,true);
+  refreshDeptTeam('#u-org','#u-dept','#u-team');
+  USERS = (await (await api('/api/admin/users')).json()).users;
+  const name = (id,kind)=>{ for(const o of TREE){ if(kind=='org'&&o.id==id)return o.name;
+      for(const d of o.departments){ if(kind=='dept'&&d.id==id)return d.name;
+        for(const t of d.teams){ if(kind=='team'&&t.id==id)return t.name; } } } return id?('#'+id):'—'; };
+  $('#ulist').innerHTML = `<h4>${USERS.length} users</h4><table><thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Org</th><th>Dept</th><th>Team</th><th></th></tr></thead><tbody>
+  ${USERS.map(u=>`<tr>
+    <td class="mono">${esc(u.email)}</td><td>${esc(u.display_name||'')}</td>
+    <td><span class="pill ${u.role=='admin'?'admin':''}">${u.role}</span></td>
+    <td>${esc(name(u.org_id,'org'))}</td><td>${esc(name(u.dept_id,'dept'))}</td><td>${esc(name(u.team_id,'team'))}</td>
+    <td style="white-space:nowrap">
+      <button class="ghost" data-role="${u.id}">${u.role=='admin'?'make user':'make admin'}</button>
+      <button class="ghost" data-assign="${u.id}">reassign</button>
+      <button class="ghost" data-eff="${u.id}">effective</button>
+    </td></tr>`).join('')}
+  </tbody></table>`;
+  $('#ulist').querySelectorAll('[data-role]').forEach(b=>b.onclick=async()=>{
+    const u=USERS.find(x=>x.id==b.dataset.role);
+    await api(`/api/admin/users/${u.id}/role`,{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({role:u.role=='admin'?'user':'admin'})});
+    toast('Role updated'); loadUsers();
+  });
+  $('#ulist').querySelectorAll('[data-assign]').forEach(b=>b.onclick=()=>reassign(b.dataset.assign));
+  $('#ulist').querySelectorAll('[data-eff]').forEach(b=>b.onclick=()=>showEffective(b.dataset.eff));
+}
+function deptsOf(orgId){ const o=TREE.find(o=>o.id==orgId); return o?o.departments:[]; }
+function teamsOf(orgId,deptId){ const d=deptsOf(orgId).find(d=>d.id==deptId); return d?d.teams:[]; }
+function refreshDeptTeam(orgSel,deptSel,teamSel){
+  const oid=$(orgSel).value;
+  $(deptSel).innerHTML = '<option value="">—</option>'+deptsOf(oid).map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('');
+  const did=$(deptSel).value;
+  $(teamSel).innerHTML = '<option value="">—</option>'+teamsOf(oid,did).map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
+  $(orgSel).onchange=()=>refreshDeptTeam(orgSel,deptSel,teamSel);
+  $(deptSel).onchange=()=>{ const did=$(deptSel).value;
+    $(teamSel).innerHTML='<option value="">—</option>'+teamsOf(oid,did).map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join(''); };
+}
+$('#u-add').onclick=async()=>{
+  const body={email:$('#u-email').value.trim(),password:$('#u-pw').value,display_name:$('#u-name').value.trim(),
+    role:$('#u-role').value, org_id:num($('#u-org').value), dept_id:num($('#u-dept').value), team_id:num($('#u-team').value)};
+  if(!body.email||!body.password){ toast('email and password required'); return; }
+  const r=await api('/api/admin/users',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  if(r.ok){ toast('User created'); $('#u-email').value=$('#u-pw').value=$('#u-name').value=''; loadUsers(); }
+  else { const e=await r.json().catch(()=>({})); toast(e.detail||'failed'); }
+};
+const num = v => v===''||v==null ? null : parseInt(v);
+async function reassign(uid){
+  const u=USERS.find(x=>x.id==uid);
+  const oid=prompt('Org id (blank = clear):', u.org_id??''); if(oid===null) return;
+  const did=prompt('Dept id (blank = clear):', u.dept_id??''); if(did===null) return;
+  const tid=prompt('Team id (blank = clear):', u.team_id??''); if(tid===null) return;
+  await api(`/api/admin/users/${uid}/assignment`,{method:'PATCH',headers:{'content-type':'application/json'},
+    body:JSON.stringify({org_id:oid===''?null:parseInt(oid),dept_id:did===''?null:parseInt(did),team_id:tid===''?null:parseInt(tid)})});
+  toast('Reassigned'); loadUsers();
+}
+async function showEffective(uid){
+  const d=await (await api('/api/admin/effective-policy/'+uid)).json();
+  const e=d.effective_policy;
+  alert(`Effective policy for ${d.user.email}\n\nResolved from: ${e.resolved_from.join(' → ')||'(defaults)'}\n\nModels (${e.models.length}): ${e.models.join(', ')}\nTools: ${e.tools.join(', ')}\nSources: ${e.sources.length} docs\nDaily requests: ${e.daily_request_limit??'∞'} · tokens: ${e.daily_token_limit??'∞'}\nFeatures: ${e.features.join(', ')}\n\nUsed today: ${d.usage_today.requests} req · ${d.usage_today.tokens} tok`);
+}
+
+// ---- org
+async function loadOrg(){
+  await ensureMeta();
+  $('#d-org').innerHTML = orgOptions();
+  $('#t-dept').innerHTML = TREE.flatMap(o=>o.departments.map(d=>`<option value="${d.id}">${esc(o.name)} / ${esc(d.name)}</option>`)).join('');
+  $('#tree').innerHTML = TREE.map(o=>`<div class="o">▸ ${esc(o.name)} <span style="color:var(--dim)">#${o.id}</span></div>`+
+    o.departments.map(d=>`<div class="d">└ ${esc(d.name)} <span style="color:var(--dim)">#${d.id}</span></div>`+
+      d.teams.map(t=>`<div class="t">└ ${esc(t.name)} <span style="color:var(--dim)">#${t.id}</span></div>`).join('')).join('')).join('') || '<div class="load">No organizations yet.</div>';
+}
+$('#o-add').onclick=async()=>{ const n=$('#o-name').value.trim(); if(!n)return;
+  await api('/api/admin/organizations',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:n})});
+  $('#o-name').value=''; toast('Org added'); loadOrg(); };
+$('#d-add').onclick=async()=>{ const n=$('#d-name').value.trim(),o=parseInt($('#d-org').value); if(!n||!o)return;
+  await api('/api/admin/departments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({org_id:o,name:n})});
+  $('#d-name').value=''; toast('Dept added'); loadOrg(); };
+$('#t-add').onclick=async()=>{ const n=$('#t-name').value.trim(),d=parseInt($('#t-dept').value); if(!n||!d)return;
+  await api('/api/admin/teams',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({dept_id:d,name:n})});
+  $('#t-name').value=''; toast('Team added'); loadOrg(); };
+
+// ---- policies
+async function loadPolicyTargets(){
+  await ensureMeta();
+  if(!USERS.length) USERS=(await (await api('/api/admin/users')).json()).users;
+  $('#p-scope').onchange = fillTargets; fillTargets();
+}
+function fillTargets(){
+  const s=$('#p-scope').value; let opts='';
+  if(s=='org') opts=TREE.map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join('');
+  if(s=='dept') opts=TREE.flatMap(o=>o.departments.map(d=>`<option value="${d.id}">${esc(o.name)} / ${esc(d.name)}</option>`)).join('');
+  if(s=='team') opts=TREE.flatMap(o=>o.departments.flatMap(d=>d.teams.map(t=>`<option value="${t.id}">${esc(d.name)} / ${esc(t.name)}</option>`))).join('');
+  if(s=='user') opts=USERS.map(u=>`<option value="${u.id}">${esc(u.email)}</option>`).join('');
+  $('#p-target').innerHTML=opts; $('#p-form').style.display='none';
+}
+function checks(box, items, checked){
+  $(box).innerHTML = items.map(i=>`<label class="chk"><input type="checkbox" value="${esc(i)}" ${checked&&checked.includes(i)?'checked':''}>${esc(i)}</label>`).join('');
+}
+function checkedVals(box){ return [...$(box).querySelectorAll('input:checked')].map(c=>c.value); }
+$('#p-load').onclick=async()=>{
+  const st=$('#p-scope').value, sid=$('#p-target').value; if(!sid)return;
+  const p=await (await api(`/api/admin/policies/${st}/${sid}`)).json();
+  checks('#p-models',CAT.models,p.models_allow); checks('#p-tools',CAT.tools,p.tools_allow); checks('#p-sources',CAT.sources,p.sources_allow);
+  $('#p-features').innerHTML = CAT.features.map(f=>`<label class="chk"><input type="checkbox" value="${f}" ${(p.features?.[f]===false)?'':'checked'}>${f}</label>`).join('');
+  $('#p-req').value = p.daily_request_limit??''; $('#p-tok').value = p.daily_token_limit??'';
+  $('#p-inherit').textContent = p.exists ? `Existing policy${p.updated_by?' · last set by '+p.updated_by:''}.` : 'No policy yet — saving creates one. Unchecked allow-lists inherit from the parent.';
+  $('#p-form').style.display='block';
+};
+$('#p-save').onclick=async()=>{
+  const st=$('#p-scope').value, sid=$('#p-target').value;
+  const m=checkedVals('#p-models'), t=checkedVals('#p-tools'), s=checkedVals('#p-sources');
+  const feats={}; CAT.features.forEach(f=>{ feats[f]=$('#p-features').querySelector(`input[value="${f}"]`).checked; });
+  const body={
+    models_allow: m.length?m:null, tools_allow: t.length?t:null, sources_allow: s.length?s:null,
+    daily_request_limit: $('#p-req').value===''?null:parseInt($('#p-req').value),
+    daily_token_limit: $('#p-tok').value===''?null:parseInt($('#p-tok').value),
+    features: feats };
+  const r=await api(`/api/admin/policies/${st}/${sid}`,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  toast(r.ok?'Policy saved — enforced on the next request':'save failed');
+};
+
+// ---- audit
+async function loadAudit(){
+  const d=await (await api('/api/admin/audit?days=90&limit=100')).json();
+  $('#aud').innerHTML = `<h4>${d.count} interactions</h4><table><thead><tr><th>#</th><th>When</th><th>User</th><th>Org</th><th>Model ran</th><th>Verdict</th><th>Question</th></tr></thead><tbody>
+  ${d.interactions.map(r=>`<tr><td class="mono">${r.id}</td><td class="mono" style="color:var(--dim)">${r.ts.slice(5,16).replace('T',' ')}</td>
+    <td>${esc(r.user)}</td><td class="mono">${r.org_id??'—'}</td>
+    <td class="mono">${r.model_attested?esc(r.model_attested):'<span style="color:var(--dim)">refused</span>'}</td>
+    <td><span class="pill">${esc(r.band||'—')}</span></td>
+    <td style="color:var(--muted)">${esc((r.question||'').slice(0,50))}</td></tr>`).join('')||'<tr><td colspan=7 class="load">Nothing yet.</td></tr>'}
+  </tbody></table>`;
+}
+
+// ---- boot: verify we're an admin, else back to console
+(async()=>{
+  if(!TOKEN()){ location.href='/'; return; }
+  const r = await fetch('/api/auth/me',{headers:{Authorization:'Bearer '+TOKEN()}});
+  if(!r.ok){ location.href='/'; return; }
+  const me = await r.json();
+  if(!me.is_admin){ document.body.innerHTML='<div style="padding:60px;text-align:center;color:#7d8ba3">Admin role required. <a href="/" style="color:#2dd4bf">Back to console</a></div>'; return; }
+  loadAnalytics();
+})();
+</script>
+</body>
+</html>
