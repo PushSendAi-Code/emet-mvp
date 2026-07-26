@@ -21,11 +21,23 @@ HOW LOGIN WORKS: a PERSISTENT browser profile (PROFILE_DIR). The first run opens
 real window; you log into ChatGPT/Claude by hand once (and clear any Cloudflare
 check). The session cookie persists in the profile, so later runs reuse it.
 """
+import os
 from pathlib import Path
 
 from .config import ROOT
 
-PROFILE_DIR = ROOT / ".browser_profile"
+PROFILE_DIR = Path(os.getenv("EMET_BROWSER_PROFILE_DIR", str(ROOT / ".browser_profile")))
+
+# Headed locally (a human solves login + Cloudflare, watching the window); headless in
+# a container, where there is no display. Set EMET_BROWSER_HEADLESS=1 in the deploy.
+HEADLESS = os.getenv("EMET_BROWSER_HEADLESS", "").lower() in ("1", "true", "yes")
+
+# Base launch flags. In headless containers Chromium won't start without relaxing the
+# sandbox (no user namespaces) and moving shared memory off the tiny default /dev/shm.
+# These are added ONLY in headless mode so local headed runs keep Chromium's defaults.
+_LAUNCH_ARGS = ["--disable-blink-features=AutomationControlled"]
+if HEADLESS:
+    _LAUNCH_ARGS += ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"]
 
 # In-memory connection status per source: disconnected | connecting | connected | failed.
 # A one-process demo store; it resets on restart (the underlying session persists on disk).
@@ -80,9 +92,9 @@ def login(source: str, *, timeout_s: int = 240) -> None:
     try:
         with sync_playwright() as p:
             ctx = p.chromium.launch_persistent_context(
-                str(_profile(source)), headless=False,
+                str(_profile(source)), headless=HEADLESS,
                 viewport={"width": 1280, "height": 900},
-                args=["--disable-blink-features=AutomationControlled"],
+                args=_LAUNCH_ARGS,
             )
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
             try:
@@ -140,9 +152,9 @@ def ask_web(prompt: str, source: str = "ChatGPT (web)", *, timeout_s: int = 90) 
         # Headed + persistent: the human can solve login/Cloudflare once, and the
         # cookies survive in the per-source profile for subsequent calls.
         ctx = p.chromium.launch_persistent_context(
-            str(_profile(source)), headless=False,
+            str(_profile(source)), headless=HEADLESS,
             viewport={"width": 1280, "height": 900},
-            args=["--disable-blink-features=AutomationControlled"],
+            args=_LAUNCH_ARGS,
         )
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         try:

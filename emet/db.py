@@ -10,7 +10,19 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from .config import DATABASE_URL
 
-engine = create_engine(DATABASE_URL, pool_pre_ping=True, future=True)
+# Hosted Postgres (Neon, Supabase, RDS) requires TLS. psycopg reads sslmode from the
+# URL query string; managed providers usually append ?sslmode=require already, but if
+# a bare URL is supplied for a non-local host we default it on rather than fail with a
+# confusing "server closed the connection" at first query.
+_url = DATABASE_URL
+if "sslmode=" not in _url and not any(
+    h in _url for h in ("@localhost", "@127.0.0.1", "@db:", "@emet-db")
+):
+    _url += ("&" if "?" in _url else "?") + "sslmode=require"
+
+# pool_recycle keeps long-idle connections from being reaped by the provider mid-query;
+# managed Postgres commonly drops idle connections after a few minutes.
+engine = create_engine(_url, pool_pre_ping=True, pool_recycle=300, future=True)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False, future=True)
 
 

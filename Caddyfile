@@ -1,0 +1,10 @@
+# Caddy reverse proxy → automatic HTTPS for Emet on a bare VM.
+#
+# SITE_ADDRESS is set in docker-compose.prod.yml from the VM's public IP via sslip.io
+# (e.g. 140-238-1-2.sslip.io), so Caddy gets a real Let's Encrypt certificate with no
+# domain to buy. Requires ports 80 + 443 open (Oracle security list AND the VM's
+# iptables — see ORACLE-DEPLOY.md).
+{$SITE_ADDRESS} {
+	reverse_proxy emet:7860
+	encode gzip
+}
