@@ -7,11 +7,22 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 
+# development | production. In production, the app refuses to boot on dev-default
+# secrets (see require_safe_secrets, called at startup). Keeping this explicit means
+# a forgotten override fails loud in the deploy, never silent in front of a customer.
+ENV = os.getenv("EMET_ENV", "development").lower()
+IS_PROD = ENV == "production"
+
 CORPUS_DIR = ROOT / "corpus"
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL", "postgresql+psycopg://emet:emet@localhost:5433/emet"
 )
+
+# Browsers allowed to call the API (the console + the extension). Wide-open only in
+# development; a real deployment sets EMET_CORS_ORIGINS to a comma-separated allow-list.
+_cors = os.getenv("EMET_CORS_ORIGINS", "").strip()
+CORS_ORIGINS = [o.strip() for o in _cors.split(",") if o.strip()] or ["*"]
 
 # --- Providers -------------------------------------------------------------
 # Model-agnosticism is pillar zero, so a "model" is always (provider, model_id).
@@ -106,6 +117,30 @@ TOP_K = int(os.getenv("TOP_K", "5"))
 RELEVANCE_FLOOR = float(os.getenv("RELEVANCE_FLOOR", "0.60"))
 
 # How authoritative each source is. Feeds the source-reliability signal.
+# --- Production safety gate -----------------------------------------------
+# Called once at startup (app.py). In production, dev-default secrets are a
+# deploy mistake, not a convenience — so we refuse to boot rather than run a
+# customer's audit trail behind a signing key that is printed in this file.
+_DEV_DEFAULT_JWT = "dev-only-change-me-in-production"
+_DEV_DEFAULT_ADMIN_PW = "admin"
+
+
+def require_safe_secrets() -> None:
+    if not IS_PROD:
+        return
+    problems = []
+    if JWT_SECRET == _DEV_DEFAULT_JWT or len(JWT_SECRET) < 32:
+        problems.append(
+            "EMET_JWT_SECRET is unset, default, or too short (need >=32 random chars)")
+    if SEED_ADMIN_PASSWORD == _DEV_DEFAULT_ADMIN_PW:
+        problems.append("EMET_ADMIN_PASSWORD is still the default 'admin'")
+    if problems:
+        raise RuntimeError(
+            "Refusing to start in production with unsafe secrets:\n  - "
+            + "\n  - ".join(problems)
+            + "\nSet these in the environment and redeploy.")
+
+
 SOURCE_AUTHORITY = {
     "data-privacy-policy-v6.md": 1.0,
     "it-security-standard-3.1.md": 1.0,

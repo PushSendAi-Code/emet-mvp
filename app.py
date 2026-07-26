@@ -9,29 +9,42 @@ Two surfaces:
 
   /api/*                 The console: ask, examine, export, measure.
 """
+import logging
 import time
 from datetime import datetime, timedelta, timezone
 
-from fastapi import Depends, FastAPI, Query
+from fastapi import Depends, FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s %(message)s",
+)
+log = logging.getLogger("emet")
 
 from emet import authz, db, evidence, pipeline, policy, retrieval, seed
 from emet.auth.deps import current_user, optional_user, require_role
 from emet.auth.provider import Principal
 from emet.auth.routes import router as auth_router
 from emet.authz.routes import router as admin_router
-from emet.config import ROOT
+from emet.config import CORS_ORIGINS, ROOT, require_safe_secrets
 from emet.providers import CATALOGUE
 
 app = FastAPI(title="Emet", version="0.3.0")
 
 # The browser extension calls this from chatgpt.com / claude.ai page contexts.
-# Wide-open for the MVP; a real deployment scopes this to the extension origin.
+# Wide-open in development; production sets EMET_CORS_ORIGINS to an explicit allow-list.
+# allow_credentials is only safe when origins are not "*"; couple the two so a
+# tightened deployment also gets cookie/credentialed CORS correctly.
 app.add_middleware(
-    CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"],
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=CORS_ORIGINS != ["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
@@ -39,8 +52,22 @@ app.include_router(auth_router)
 app.include_router(admin_router)
 
 
+@app.exception_handler(Exception)
+async def unhandled_exception(request: Request, exc: Exception):
+    """Last line of defense. An unexpected failure is logged server-side with the
+    full trace, but the client gets a clean JSON error — never a stack trace, which
+    can leak paths, queries, and secrets to whoever is on the other end."""
+    log.exception("unhandled error on %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=500,
+        content={"error": {"message": "internal error", "type": "server_error"}},
+    )
+
+
 @app.on_event("startup")
 def startup():
+    # Fails loud if EMET_ENV=production and any secret is still a dev default.
+    require_safe_secrets()
     db.init()
     from sqlalchemy import func, select
 
@@ -377,7 +404,31 @@ def chat_completions(body: ChatCompletionBody,
 
 @app.get("/health")
 def health():
-    return {"ok": True}
+    """Liveness + dependency readiness. A platform health probe hits this; a 503
+    means 'do not route traffic here yet' rather than a silent half-broken boot.
+
+    Checks the two hard dependencies: Postgres (the evidence store — the product is
+    nothing without it) and the embedding backend (retrieval fails closed without it).
+    """
+    from fastapi.responses import JSONResponse
+    from sqlalchemy import text
+
+    checks = {"db": False, "embeddings": False}
+    try:
+        with db.session() as s:
+            s.execute(text("SELECT 1"))
+        checks["db"] = True
+    except Exception as e:  # noqa: BLE001 — report, don't crash the probe
+        checks["db_error"] = str(e)[:200]
+    try:
+        retrieval.embed(["health probe"])
+        checks["embeddings"] = True
+    except Exception as e:  # noqa: BLE001
+        checks["embeddings_error"] = str(e)[:200]
+
+    ok = checks["db"] and checks["embeddings"]
+    return JSONResponse({"ok": ok, "checks": checks},
+                        status_code=200 if ok else 503)
 
 
 # ---------------------------------------------------------------- console UI

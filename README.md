@@ -1,3 +1,17 @@
+<!--
+Hugging Face Spaces reads the YAML block below to configure the Space (Docker SDK,
+port 7860). It is inert on GitHub. Deploy steps: DEPLOY.md.
+-->
+---
+title: Emet
+emoji: 🛡️
+colorFrom: green
+colorTo: blue
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # Emet — the trust layer between an organization and any AI assistant
 
 Emet does not replace ChatGPT, Claude, Copilot, or Gemini. It sits **between** the
