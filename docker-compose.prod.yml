@@ -1,0 +1,47 @@
+# Production stack for a single VM (Oracle Cloud Always Free ARM, or any Docker host).
+#
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# - emet:  the app + bundled Ollama embeddings + headless Chromium (built from Dockerfile)
+# - caddy: TLS termination + reverse proxy (free Let's Encrypt cert via sslip.io)
+#
+# Secrets come from a .env file you create on the VM (see ORACLE-DEPLOY.md). The Neon
+# Postgres is external, so no database service here.
+services:
+  emet:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    expose:
+      - "7860"
+    volumes:
+      # Path B (web automation) logged-in ChatGPT/Claude session — persists across
+      # restarts on this named volume, which is the whole reason to run on a real VM.
+      - browser-profile:/home/user/app/.browser_profile
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:7860/health').status==200 else 1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - emet
+    environment:
+      # Set to your VM's public IP with dashes + .sslip.io, e.g. 140-238-1-2.sslip.io
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  browser-profile:
+  caddy-data:
+  caddy-config:
