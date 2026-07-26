@@ -1,0 +1,38 @@
+# Secrets & sessions — MUST never enter the image.
+.env
+.env.*
+.browser_profile/
+
+# Local Python / build cruft
+.venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+.index_cache.json
+.pytest_cache/
+
+# Git & CI
+.git/
+.gitignore
+.github/
+
+# Heavy artifacts not needed at runtime (decks, research, generated PDFs, prototype).
+# NB: corpus/*.md IS needed — it is ingested at boot — so do not blanket-ignore *.md.
+*.pdf
+*.pptx
+~$*.pptx
+deck/
+_prototype/
+docs/
+ARCHITECTURE-AS-IS.md
+ARCHITECTURE-REVIEW.md
+RESEARCH.md
+RESEARCH-MARKET.md
+RESEARCH-PRODUCT.md
+RESEARCH-SUMMARY.md
+
+# Editor / OS
+.DS_Store
+.claude/
+node_modules/
+extension/
