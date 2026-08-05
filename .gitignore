@@ -12,3 +12,6 @@ __pycache__/
 # OS / editor cruft
 .DS_Store
 node_modules/
+
+# Office temp/lock files
+~$*
