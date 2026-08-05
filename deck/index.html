@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emet AI — Investor Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07090f; --bg2:#0d131f; --bg3:#131c2b; --line:#1f2a3a; --line2:#2b3a4f;
+    --ink:#eef2f8; --muted:#8593a8; --dim:#55617a;
+    --teal:#2dd4bf; --teal-wash:#12332e; --gold:#d4a24c; --red:#f4635e; --amber:#e8a33d;
+    --mono:'IBM Plex Mono',ui-monospace,monospace;
+    --sans:'Inter',system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#000;font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+
+  /* ---------- slide frame: fixed 16:9, one on screen at a time ---------- */
+  .deck{}
+  .slide{
+    position:relative; width:100vw; height:100vh; overflow:hidden;
+    background:
+      radial-gradient(1200px 600px at 82% -8%, rgba(45,212,191,.07), transparent 60%),
+      radial-gradient(900px 500px at 0% 108%, rgba(212,162,76,.05), transparent 55%),
+      var(--bg);
+    display:none; flex-direction:column; justify-content:center;
+    padding:clamp(40px,5.2vw,86px);
+  }
+  .slide.active{display:flex}
+  .slide::before{ /* hairline top rule */
+    content:""; position:absolute; left:0; right:0; top:0; height:1px;
+    background:linear-gradient(90deg,transparent,var(--line2),transparent);
+  }
+  .wm{position:absolute; right:clamp(32px,4vw,64px); bottom:clamp(28px,3.4vw,48px);
+      font:600 clamp(60px,7vw,120px)/1 var(--mono); color:#0f1826; letter-spacing:-.04em; z-index:0; user-select:none}
+  .brandmark{position:absolute; left:clamp(40px,5vw,86px); bottom:clamp(28px,3.4vw,44px);
+      font:500 12px var(--mono); letter-spacing:.12em; color:var(--dim); z-index:2}
+  .content{position:relative; z-index:1; max-width:1180px}
+
+  /* ---------- primitives ---------- */
+  .eyebrow{font:500 clamp(11px,1vw,13px) var(--mono); letter-spacing:.16em; text-transform:uppercase;
+           color:var(--teal); display:flex; align-items:center; gap:12px; margin-bottom:26px}
+  .eyebrow b{color:var(--dim); font-weight:500}
+  .eyebrow .bar{width:26px; height:1px; background:var(--teal); opacity:.6}
+  h1.display{font-weight:800; font-size:clamp(48px,7.4vw,104px); line-height:.98; letter-spacing:-.035em}
+  h1.display .g{color:var(--gold)}
+  h2.head{font-weight:650; font-size:clamp(30px,4.4vw,60px); line-height:1.04; letter-spacing:-.025em; max-width:16ch}
+  .lead{font-size:clamp(17px,1.55vw,22px); line-height:1.5; color:var(--muted); max-width:60ch; margin-top:22px; font-weight:400}
+  .lead .hi{color:var(--ink); font-weight:500}
+  .rule{height:1px; background:var(--line); border:0; margin:34px 0}
+  .pills{display:flex; flex-wrap:wrap; gap:10px; margin-top:38px}
+  .pill{font:500 11.5px var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--muted);
+        background:var(--bg3); border:1px solid var(--line); border-radius:999px; padding:9px 16px}
+  .foot{position:absolute; left:clamp(40px,5vw,86px); right:clamp(40px,5vw,86px); bottom:clamp(26px,3vw,40px);
+        display:flex; justify-content:space-between; font:500 11px var(--mono); letter-spacing:.1em; color:var(--dim); z-index:2}
+
+  /* cards */
+  .grid{display:grid; gap:18px; margin-top:40px}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .card{background:linear-gradient(180deg,var(--bg2),#0a1019); border:1px solid var(--line); border-radius:14px;
+        padding:clamp(20px,1.7vw,30px); position:relative}
+  .card .ic{width:38px;height:38px;border:1px solid var(--line2);border-radius:9px;display:grid;place-items:center;color:var(--teal);margin-bottom:18px}
+  .card h3{font-size:clamp(17px,1.5vw,21px); font-weight:600; letter-spacing:-.01em}
+  .card p{font-size:clamp(13px,1.05vw,15px); color:var(--muted); line-height:1.5; margin-top:9px}
+  .card .tag{font:500 10.5px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--dim)}
+
+  /* metric */
+  .metrics{display:grid; grid-template-columns:repeat(4,1fr); gap:18px; margin-top:44px}
+  .metric .n{font:700 clamp(34px,4vw,58px)/1 var(--mono); letter-spacing:-.03em; color:var(--ink)}
+  .metric .n.t{color:var(--teal)} .metric .n.g{color:var(--gold)}
+  .metric .c{font-size:clamp(12px,1vw,14.5px); color:var(--muted); line-height:1.45; margin-top:12px; max-width:24ch}
+  .metric{border-left:1px solid var(--line); padding-left:20px}
+
+  /* statement slide */
+  .statement{font-weight:700; font-size:clamp(34px,5.2vw,74px); line-height:1.05; letter-spacing:-.03em; max-width:20ch}
+  .statement .q{color:var(--teal)}
+  .subquote{font-size:clamp(16px,1.5vw,21px); color:var(--muted); max-width:64ch; margin-top:34px; line-height:1.55}
+  .subquote .hi{color:var(--ink)}
+
+  /* pipeline */
+  .pipe{display:flex; align-items:stretch; gap:0; margin-top:46px}
+  .step{flex:1; background:var(--bg2); border:1px solid var(--line); padding:22px 20px; position:relative}
+  .step:first-child{border-radius:12px 0 0 12px} .step:last-child{border-radius:0 12px 12px 0}
+  .step + .step{border-left:0}
+  .step .k{font:600 11px var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--teal); margin-bottom:12px}
+  .step.gold .k{color:var(--gold)}
+  .step h4{font-size:16px; font-weight:600; letter-spacing:-.01em}
+  .step p{font-size:12.5px; color:var(--muted); margin-top:7px; line-height:1.45}
+  .step .arrow{position:absolute; right:-9px; top:50%; transform:translateY(-50%); z-index:3; color:var(--line2)}
+
+  /* table */
+  table.cmp{width:100%; border-collapse:collapse; margin-top:34px; font-size:clamp(13px,1.05vw,15.5px)}
+  table.cmp th{text-align:left; font:600 11px var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--dim);
+                padding:0 18px 14px; border-bottom:1px solid var(--line)}
+  table.cmp td{padding:16px 18px; border-bottom:1px solid var(--line); color:var(--muted); vertical-align:top}
+  table.cmp td.cat{color:var(--ink); font-weight:600}
+  table.cmp tr.us td{background:linear-gradient(90deg,rgba(45,212,191,.08),transparent); border-bottom:0}
+  table.cmp tr.us td.cat{color:var(--teal)}
+  table.cmp tr.us td{color:var(--ink)}
+
+  /* two-tier / market */
+  .tiers{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:44px}
+  .tier{border:1px solid var(--line); border-radius:14px; padding:26px; background:var(--bg2)}
+  .tier .n{font:700 clamp(30px,3.4vw,48px)/1 var(--mono); letter-spacing:-.03em}
+  .tier:nth-child(1) .n{color:var(--teal)} .tier:nth-child(2) .n{color:var(--ink)} .tier:nth-child(3) .n{color:var(--gold)}
+  .tier .l{font:600 11px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--dim); margin-top:14px}
+  .tier .d{font-size:13.5px; color:var(--muted); margin-top:8px; line-height:1.45}
+
+  /* team */
+  .team{display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:40px}
+  .person{border:1px solid var(--line); border-radius:14px; padding:26px; background:var(--bg2)}
+  .person .av{width:52px;height:52px;border-radius:11px;border:1px solid var(--line2);display:grid;place-items:center;
+              font:700 18px var(--mono); color:var(--teal); margin-bottom:18px}
+  .person h3{font-size:19px; font-weight:600}
+  .person .role{font:600 11.5px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--gold); margin-top:4px}
+  .person p{font-size:13px; color:var(--muted); line-height:1.5; margin-top:14px}
+
+  /* ask */
+  .ask-n{font:700 clamp(48px,7vw,104px)/1 var(--mono); letter-spacing:-.04em; color:var(--ink)}
+  .ask-n .g{color:var(--gold)}
+  .uof{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:8px}
+  .uof .row{display:flex; justify-content:space-between; align-items:baseline; border-top:1px solid var(--line); padding-top:12px}
+  .uof .row .p{font:700 20px var(--mono); color:var(--teal)}
+  .uof .row .lbl{font-size:12.5px; color:var(--muted)}
+
+  .two{display:grid; grid-template-columns:1.15fr .85fr; gap:56px; align-items:center}
+
+  /* nav */
+  .nav{position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:50;
+       display:flex; align-items:center; gap:14px; background:rgba(13,19,31,.8); backdrop-filter:blur(10px);
+       border:1px solid var(--line); border-radius:999px; padding:8px 8px 8px 16px}
+  .nav .count{font:500 12px var(--mono); color:var(--muted); letter-spacing:.08em}
+  .nav button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line2);background:var(--bg3);color:var(--ink);
+              cursor:pointer;display:grid;place-items:center;font-size:14px}
+  .nav button:hover{border-color:var(--teal);color:var(--teal)}
+  .progress{position:fixed; top:0; left:0; height:2px; background:var(--teal); z-index:60; transition:width .3s}
+
+  /* print / pdf: every slide its own landscape page */
+  @media print{
+    @page{ size:1280px 720px; margin:0 }
+    html,body{background:#000}
+    .slide{display:flex !important; width:1280px; height:720px; page-break-after:always; break-after:page}
+    .nav,.progress{display:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+  <!-- 1 · COVER -->
+  <section class="slide active">
+    <div class="content">
+      <div class="eyebrow" style="color:var(--dim)"><span class="bar" style="background:var(--dim)"></span>PUSHSEND AI</div>
+      <h1 class="display">EMET <span class="g">AI</span></h1>
+      <div class="lead" style="font-size:clamp(20px,2vw,28px); color:var(--ink); font-weight:500; margin-top:26px; max-width:none">The trust layer for enterprise AI.</div>
+      <div class="lead" style="margin-top:14px">Govern access. Verify truth. Prove it — across any AI model your people already use.</div>
+      <div class="pills">
+        <span class="pill">Model-agnostic</span><span class="pill">Truth-verified</span>
+        <span class="pill">IT-governed</span><span class="pill">Audit-ready</span>
+      </div>
+    </div>
+    <div class="foot"><span>Confidential — Investor Presentation</span><span>PushSend AI · 2026</span></div>
+    <div class="wm">01</div>
+  </section>
+
+  <!-- 2 · WHY NOW -->
+  <section class="slide">
+    <div class="content">
+      <div class="eyebrow"><span class="bar"></span>01 <b>— WHY NOW</b></div>
+      <h2 class="head">Enterprise AI adoption outran trust and control.</h2>
+      <p class="lead">Every company now runs AI its security and compliance teams <span class="hi">cannot see, cannot verify, and cannot prove they governed.</span></p>
+      <div class="metrics" style="grid-template-columns:repeat(3,1fr)">
+        <div class="metric"><div class="n t">66%</div><div class="c">of workers who use AI do so believing it violates company policy</div></div>
+        <div class="metric"><div class="n">~80%</div><div class="c">of enterprise AI projects fail to deliver trusted value (RAND)</div></div>
+        <div class="metric"><div class="n g">55%</div><div class="c">name reliability &amp; hallucination their #1 adoption barrier (Futurum)</div></div>
+      </div>
+    </div>
+    <div class="foot"><span>Sources: PagerDuty · RAND · Futurum, 2026</span><span>EMET AI</span></div>
+    <div class="wm">02</div>
+  </section>
+
+  <!-- 3 · PROBLEM -->
+  <section class="slide">
+    <div class="content">
+      <div class="eyebrow"><span class="bar"></span>02 <b>— THE PROBLEM</b></div>
+      <h2 class="head">Three gaps. One live exposure.</h2>
+      <div class="grid g3">
+        <div class="card"><div class="ic">%SHIELD%</div><span class="tag">Shadow AI</span><h3>No oversight</h3><p>Staff paste sensitive customer and business data into public AI with zero policy, logging, or control.</p></div>
+        <div class="card"><div class="ic">%ALERT%</div><span class="tag">Answers, not truth</span><h3>Confident hallucination</h3><p>Models invent policies, numbers, and citations. There is no score for how real an answer actually is.</p></div>
+        <div class="card"><div class="ic">%DOC%</div><span class="tag">No record</span><h3>Nothing to show</h3><p>Nobody can reconstruct what an AI told whom — the exact evidence an examiner or auditor asks for first.</p></div>
+      </div>
+      <p class="lead" style="margin-top:34px; max-width:78ch">The gap between <span class="hi">"public AI is banned"</span> and <span class="hi">"it's used daily"</span> is an active compliance exposure — not a someday risk.</p>
+    </div>
+    <div class="foot"><span></span><span>EMET AI</span></div>
+    <div class="wm">03</div>
+  </section>
+
+  <!-- 4 · THE INSIGHT -->
+  <section class="slide">
+    <div class="content">
+      <div class="eyebrow"><span class="bar"></span>03 <b>— THE INSIGHT</b></div>
+      <div class="statement">Detection is becoming a commodity.<br><span class="q">Evidence that detection ran is not.</span></div>
+      <p class="subquote">Every professional sanctioned for a bad AI answer <span class="hi">already owned a tool that could have caught it.</span> The gap was never catching the error. It was proving the check happened. <span class="hi">Emet sells the receipt</span> — backed by a verifier good enough to make it mean something.</p>
+    </div>
+    <div class="foot"><span></span><span>EMET AI</span></div>
+    <div class="wm">04</div>
+  </section>
+
+  <!-- 5 · SOLUTION -->
+  <section class="slide">
+    <div class="content">
+      <div class="eyebrow"><span class="bar"></span>04 <b>— THE SOLUTION</b></div>
+      <h2 class="head">One trust layer over every AI your people use.</h2>
+      <div class="grid g3">
+        <div class="card"><div class="ic">%SHIELD%</div><span class="tag">Govern</span><h3>Control what leaves</h3><p>IT sets which models and data sources are allowed. Sensitive data is redacted before anything reaches an external model.</p></div>
+        <div class="card"><div class="ic">%CHECK%</div><span class="tag">Verify</span><h3>Check every answer</h3><p>Each answer is decomposed into claims and checked against your approved sources — supported, partial, or unsupported.</p></div>
+        <div class="card"><div class="ic">%DOC%</div><span class="tag">Prove</span><h3>Evidence by default</h3><p>Every interaction — question, model, sources, verdicts, redactions — is written to an append-only, exportable record.</p></div>
+      </div>
+      <p class="lead" style="margin-top:32px; max-width:none">Sits between the user and any model — <span class="hi">GPT · Claude · Gemini · private.</span> Emet never replaces the model. It makes the model trustworthy.</p>
+    </div>
+    <div class="foot"><span></span><span>EMET AI</span></div>
+    <div class="wm">05</div>
+  </section>
+
+  <!-- 6 · HOW IT WORKS -->
+  <section class="slide">
+    <div class="content">
+      <div class="eyebrow"><span class="bar"></span>05 <b>— ARCHITECTURE</b></div>
+      <h2 class="head">Between a prompt and a trusted answer.</h2>
+      <div class="pipe">
+        <div class="step"><div class="k">Govern</div><h4>Policy + redact</h4><p>Allow-listed models. PII stripped before egress. Deterministic.</p><div class="arrow">%CHEV%</div></div>
+        <div class="step"><div class="k">Route</div><h4>Any model</h4><p>Send to the org's chosen model — external or private.</p><div class="arrow">%CHEV%</div></div>
+        <div class="step gold"><div class="k">Verify</div><h4>Claim-level gate</h4><p>Decompose, check each claim, cap unsupported answers.</p><div class="arrow">%CHEV%</div></div>
+        <div class="step"><div class="k">Prove</div><h4>Evidence</h4><p>Append-only record of everything, exportable for audit.</p></div>
+      </div>
+      <p class="lead" style="margin-top:38px; max-width:none">Deterministic where it must be auditable. <span class="hi">AI only where deterministic logic can't reach.</span> Every step — including refusals — is on the record.</p>
+    </div>
+    <div class="foot"><span></span><span>EMET AI</span></div>
+    <div class="wm">06</div>
+  </section>
+
+  <!-- 7 · THE MOAT -->
+  <section class="slide">
+    <div class="content">
+      <div class="eyebrow"><span class="bar"></span>06 <b>— THE MOAT</b></div>
+      <div class="two">
+        <div>
+          <h2 class="head" style="max-width:14ch">The one number no competitor can produce.</h2>
+          <p class="lead">Access-control tools log that a prompt happened. Observability tools watch the model. <span class="hi">Neither checks whether the answer was true.</span> Emet's per-claim verification is the only mechanic that yields a defensible hallucination rate — precisely what <span class="hi">NIST AI 600-1</span> asks enterprises to measure.</p>
+        </div>
+        <div class="card" style="padding:34px">
+          <span class="tag">Measured artifact</span>
+          <div style="font:700 clamp(40px,5vw,64px)/1 var(--mono); color:var(--teal); letter-spacing:-.03em; margin:16px 0 6px">2.1%</div>
+          <p style="color:var(--muted); font-size:14px; line-height:1.5">Confabulation rate — share of AI answers unsupported by your own sources, per model, over time, against your committee's threshold.</p>
+          <hr class="rule" style="margin:20px 0">
+          <p style="color:var(--dim); font:500 12px var(--mono); line-height:1.6">NIST MEASURE artifact · SR-11-7 monitoring · the evidence WitnessAI and Purview structurally cannot manufacture</p>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span></span><span>EMET AI</span></div>
+    <div class="wm">07</div>
+  </section>
+
+  <!-- 8 · WHAT'S REAL -->
+  <section class="slide">
+    <div class="content">
+      <div class="eyebrow"><span class="bar"></span>07 <b>— WHAT'S REAL TODAY</b></div>
+      <h2 class="head">Not a mockup. A working trust layer.</h2>
+      <div class="metrics">
+        <div class="metric"><div class="n t">5</div><div class="c">model providers routed live — GPT · Gemini · Llama · private · more</div></div>
+        <div class="metric"><div class="n">87%</div><div class="c">verifier precision, measured — flags for human review, never "guarantees truth"</div></div>
+        <div class="metric"><div class="n g">~2.5s</div><div class="c">govern → verify → evidence, end to end</div></div>
+        <div class="metric"><div class="n t">100%</div><div class="c">of interactions on an append-only evidence log — including every refusal</div></div>
+      </div>
+      <p class="lead" style="margin-top:40px; max-width:none">Three surfaces already running: <span class="hi">API gateway · governed console · browser.</span> Every number above is measured in the live MVP — not projected.</p>
+    </div>
+    <div class="foot"><span></span><span>EMET AI</span></div>
+    <div class="wm">08</div>
+  </section>
+
+  <!-- 9 · COMPETITIVE -->
+  <section class="slide">
+    <div class="content">
+      <div class="eyebrow"><span class="bar"></span>08 <b>— COMPETITIVE LANDSCAPE</b></div>
+      <h2 class="head">Why the incumbents don't close this gap.</h2>
+      <table class="cmp">
+        <thead><tr><th style="width:22%">Category</th><th style="width:32%">Examples</th><th>What they miss</th></tr></thead>
+        <tbody>
+          <tr><td class="cat">Cloud security / DLP</td><td>Microsoft Purview · Zscaler · Netskope</td><td>Control access. Never score whether the answer was true.</td></tr>
+          <tr><td class="cat">AI observability</td><td>Datadog · Arize · Langfuse</td><td>Built for ML engineers — not compliance-grade governance.</td></tr>
+          <tr><td class="cat">AI governance</td><td>Credo · Holistic · WitnessAI</td><td>Policy and logging, but no per-answer verification at the point of use.</td></tr>
+          <tr class="us"><td class="cat">Emet AI</td><td>—</td><td>Governs, verifies, AND proves — at the point of use, over any model.</td></tr>
+        </tbody>
+      </table>
+      <p class="lead" style="margin-top:24px; max-width:none">The <span class="hi">verification-as-evidence bundle</span> is the wedge no single incumbent owns.</p>
+    </div>
+    <div class="foot"><span></span><span>EMET AI</span></div>
+    <div class="wm">09</div>
+  </section>
+
+  <!-- 10 · MARKET -->
+  <section class="slide">
+    <div class="content">
+      <div class="eyebrow"><span class="bar"></span>09 <b>— MARKET</b></div>
+      <h2 class="head">A large, fast-forming wedge.</h2>
+      <div class="tiers">
+        <div class="tier"><div class="n">$250B+</div><div class="l">TAM</div><div class="d">Enterprise AI software by 2030</div></div>
+        <div class="tier"><div class="n">$50B+</div><div class="l">SAM</div><div class="d">AI governance, trust &amp; data platforms</div></div>
+        <div class="tier"><div class="n">Beachhead</div><div class="l">SOM</div><div class="d">Regulated enterprises that must govern AI today</div></div>
+      </div>
+      <p class="lead" style="margin-top:38px; max-width:none"><b style="color:var(--teal); font-weight:600">Growth drivers:</b> GenAI adoption · shadow-AI control · compliance mandates — FINRA · NIST AI 600-1 · ISO 42001 · DORA · the shift to agent governance.</p>
+    </div>
+    <div class="foot"><span>Sources: Gartner · IDC · McKinsey</span><span>EMET AI</span></div>
+    <div class="wm">10</div>
+  </section>
+
+  <!-- 11 · BUSINESS MODEL -->
+  <section class="slide">
+    <div class="content">
+      <div class="eyebrow"><span class="bar"></span>10 <b>— BUSINESS MODEL</b></div>
+      <div class="two">
+        <div>
+          <h2 class="head" style="max-width:15ch">Priced like the GRC module it sits beside.</h2>
+          <p class="lead">A platform fee plus seat tiers — the way compliance software is actually bought. <span class="hi">Not metered on model spend:</span> compliance buys platform licenses, and you never price on a cost the customer is trying to cut.</p>
+        </div>
+        <div>
+          <div class="metrics" style="grid-template-columns:1fr 1fr; margin-top:0">
+            <div class="metric"><div class="n t">$40–120K</div><div class="c">annual platform fee, per enterprise</div></div>
+            <div class="metric"><div class="n g">~80%</div><div class="c">gross margin</div></div>
+          </div>
+          <hr class="rule">
+          <p class="lead" style="margin-top:0; max-width:none"><b style="color:var(--ink); font-weight:600">Expansion:</b> more seats → more connected sources → agent governance.</p>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span></span><span>EMET AI</span></div>
+    <div class="wm">11</div>
+  </section>
+
+  <!-- 12 · GTM -->
+  <section class="slide">
+    <div class="content">
+      <div class="eyebrow"><span class="bar"></span>11 <b>— GO TO MARKET</b></div>
+      <h2 class="head">Land on evidence. Win on verification.</h2>
+      <div class="grid g3">
+        <div class="card"><span class="tag">Land</span><h3>The evidence layer</h3><p>Maps to obligations that already exist — stored logs, model-version tracking, audit trails. This gets the meeting.</p></div>
+        <div class="card"><span class="tag">Win</span><h3>The verification moat</h3><p>The confabulation rate and per-claim record — the artifact no incumbent can manufacture. This closes the deal.</p></div>
+        <div class="card"><span class="tag">Expand</span><h3>Into governance</h3><p>Policy enforcement, spend control, and agent governance as the AI estate grows.</p></div>
+      </div>
+      <p class="lead" style="margin-top:32px; max-width:none"><span class="hi">Honest first motion:</span> 2–4 regulated design partners with SOC 2 in progress — not vanity logos.</p>
+    </div>
+    <div class="foot"><span></span><span>EMET AI</span></div>
+    <div class="wm">12</div>
+  </section>
+
+  <!-- 13 · ROADMAP -->
+  <section class="slide">
+    <div class="content">
+      <div class="eyebrow"><span class="bar"></span>12 <b>— ROADMAP</b></div>
+      <h2 class="head">Wedge to platform, in four moves.</h2>
+      <div class="grid g4">
+        <div class="card"><span class="tag" style="color:var(--teal)">Phase 1 · now</span><h3>Closeable pilot</h3><p>Evidence integrity, calibrated bands, one enterprise connector, auth. SOC 2 started.</p></div>
+        <div class="card"><span class="tag">Phase 2</span><h3>Defensible</h3><p>MCP tool governance, risk engine, admin console, the human-review feedback loop.</p></div>
+        <div class="card"><span class="tag">Phase 3</span><h3>Platform</h3><p>SSO/SCIM, approval workflows, the governed agent edge, ISO 42001.</p></div>
+        <div class="card"><span class="tag">Phase 4</span><h3>Scale</h3><p>Multi-tenant, multi-region, self-serve — demand-driven, not premature.</p></div>
+      </div>
+      <p class="lead" style="margin-top:32px; max-width:none">Build the 15% no one else can. <span class="hi">Rent the other 85%.</span></p>
+    </div>
+    <div class="foot"><span></span><span>EMET AI</span></div>
+    <div class="wm">13</div>
+  </section>
+
+  <!-- 14 · TEAM -->
+  <section class="slide">
+    <div class="content">
+      <div class="eyebrow"><span class="bar"></span>13 <b>— TEAM</b></div>
+      <h2 class="head">55+ years at the intersection of AI, data &amp; trust.</h2>
+      <div class="team">
+        <div class="person"><div class="av">ED</div><h3>Eric Diamond</h3><div class="role">Founder · CEO / CTO</div><p>30+ yrs in AI, data &amp; digital. Former CPO/CTO at Time Out; led tech for Turner. Founded &amp; exited SalesOffline and Tribeca Digital.</p></div>
+        <div class="person"><div class="av">CD</div><h3>Craig Diamond</h3><div class="role">COO</div><p>13+ yrs running operations &amp; product for global brands. Co-architected Legal Publish. Lives at the intersection of ops, strategy &amp; product.</p></div>
+        <div class="person"><div class="av">NC</div><h3>Naman Chitkara</h3><div class="role">Acting CPO</div><p>Founder experience in early-stage products. Senior Technical Product Consultant at Adobe; engineering roots at HCLTech. Leads product, architecture &amp; MVP for Emet.</p></div>
+      </div>
+    </div>
+    <div class="foot"><span></span><span>EMET AI</span></div>
+    <div class="wm">14</div>
+  </section>
+
+  <!-- 15 · THE ASK -->
+  <section class="slide">
+    <div class="content">
+      <div class="eyebrow"><span class="bar"></span>14 <b>— THE ASK</b></div>
+      <div class="two">
+        <div>
+          <div class="ask-n">Raising <span class="g">$1.3M</span></div>
+          <p class="lead" style="max-width:none">Seed · <span class="hi">18–24 month runway.</span> Milestone: SOC 2 + paying design partners → the defensible trust layer for enterprise AI.</p>
+          <p class="lead" style="margin-top:24px; font-size:clamp(18px,1.7vw,24px); color:var(--ink); font-weight:500; max-width:none">Become the system of record for trusted AI.</p>
+        </div>
+        <div>
+          <span class="tag" style="color:var(--dim); font:600 11px var(--mono); letter-spacing:.12em">USE OF FUNDS</span>
+          <div style="margin-top:18px">
+            <div class="uof" style="display:block">
+              <div class="row"><span class="lbl">Engineering &amp; Product</span><span class="p">55%</span></div>
+              <div class="row" style="margin-top:12px"><span class="lbl">Sales &amp; Go-to-Market</span><span class="p">25%</span></div>
+              <div class="row" style="margin-top:12px"><span class="lbl">Compliance &amp; Certifications</span><span class="p" style="color:var(--gold)">12%</span></div>
+              <div class="row" style="margin-top:12px"><span class="lbl">G&amp;A / Buffer</span><span class="p" style="color:var(--gold)">8%</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="brandmark">EMET AI · CONFIDENTIAL · 2026</div>
+    <div class="wm">15</div>
+  </section>
+
+</div>
+
+<div class="nav">
+  <span class="count" id="count">01 / 15</span>
+  <button id="prev" aria-label="Previous">%LEFT%</button>
+  <button id="next" aria-label="Next">%RIGHT%</button>
+</div>
+
+<script>
+  // inline SVG icons (line, 1.5px) — no emoji
+  const ICON = {
+    SHIELD:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/></svg>',
+    ALERT:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 8v5M12 16.5v.5M12 3l9 16H3l9-16z"/></svg>',
+    DOC:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>',
+    CHECK:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>',
+    CHEV:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>',
+    LEFT:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg>',
+    RIGHT:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>',
+  };
+  document.body.innerHTML = document.body.innerHTML.replace(/%([A-Z]+)%/g, (m,k)=>ICON[k]||m);
+
+  const slides=[...document.querySelectorAll('.slide')]; let i=0;
+  const count=document.getElementById('count'), prog=document.getElementById('progress');
+  const pad=n=>String(n).padStart(2,'0');
+  function go(n){ i=Math.max(0,Math.min(slides.length-1,n)); slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+    count.textContent=`${pad(i+1)} / ${pad(slides.length)}`; prog.style.width=`${(i+1)/slides.length*100}%`; }
+  document.getElementById('next').onclick=()=>go(i+1);
+  document.getElementById('prev').onclick=()=>go(i-1);
+  addEventListener('keydown',e=>{ if(['ArrowRight',' ','PageDown'].includes(e.key))go(i+1);
+    else if(['ArrowLeft','PageUp'].includes(e.key))go(i-1); else if(e.key==='Home')go(0); else if(e.key==='End')go(slides.length-1);});
+  go(0);
+</script>
+</body>
+</html>
