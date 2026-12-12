@@ -12,3 +12,6 @@ __pycache__/
 # OS / editor cruft
 .DS_Store
 node_modules/
+
+# Claude Code local settings (may contain secrets)
+.claude/settings.local.json
